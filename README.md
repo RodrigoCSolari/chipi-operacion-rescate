@@ -20,23 +20,39 @@ Abrí `index.html` con doble clic (Chrome, Edge o Firefox). No hace falta instal
 - **Piña + patada juntas:** giro que pega a los dos lados.
 - **Ataque fuerte:** adelante + Arma. **Ataque aéreo:** salto + cualquier golpe.
 - **Especial** (se carga cada 3 enemigos): abajo, adelante + Arma. Juancho: lluvia de cigarrillos. Mariano: pelotazo.
-- **Diego** (sólo Mariano, barra de solidaridad llena): abajo, arriba + Arma.
+- **Diego** (sólo Mariano, barra de solidaridad llena, desde el Nivel 3): abajo, arriba + Arma. Para probarlo antes: `index.html#maradona`.
 - **Levantar objetos:** Piña al lado de una caja, botella, tacho o del carro del cartonero (después de ayudarlo). Cualquier ataque los arroja.
 - El jugador 2 se suma en cualquier momento apretando un botón.
 - **M:** sonido on/off.
 
-## Qué tiene el prototipo
+**En la moto (Nivel 2):** arriba/abajo cambia de carril, izquierda/derecha frena y acelera, SALTO salta pozos y conos, y PIÑA / PATADA / ARMA pegan desde la moto. Con 2 jugadores, el jugador 1 maneja y los dos pegan.
+
+## El juego completo
+
+1. **Intro:** el secuestro de Chipi.
+2. **Nivel 1 — El Barrio** → jefe: El Gurú Millonario → dígito **1**.
+3. **Nivel 2 — La Persecución** (moto) → jefe: el patrullero → dígito **9**.
+4. **Nivel 3 — Camino al Poder** (centro) → jefe: El de las Valijas → dígito **8**. Desde acá se puede invocar a Diego.
+5. **Nivel 4 — Plaza de Mayo** (marcha de jubilados, Madres) → los tres guardaespaldas → dígito **6**.
+6. **Casa de Gobierno:** teclado **1986** y jefe final, El Peluca (dos fases, dos barras).
+7. **Final:** Chipi libre y de vuelta en El Salón del Sir.
+
+## Qué tiene el juego
 
 - Pantalla de título, menú (1 jugador Juancho / Mariano, 2 jugadores) y controles.
 - **Cinemática del secuestro:** el paseo, el auto negro, "¡SE LLEVARON A CHIPI!", las tijeras y la máquina.
 - **Nivel 1 — El Barrio** completo: fachadas porteñas (El Salón del Sir, kiosco, almacén, café, verdulería, financiera, "Trading VIP"…), árboles, faroles, colectivos que cruzan la calle.
-- **Enemigos:** vendedores de cursos «QUERER SER MILLONARIO» (con su cartel, tiran laptops y retroceden), estafadores, patovicas de la financiera y agentes de tránsito (sus golpes "detienen": aturden más).
+- **Enemigos:** vendedores de cursos «QUERER SER MILLONARIO» (con su cartel, tiran laptops y retroceden), estafadores, patovicas de la financiera y agentes de tránsito (tiran conos y sus golpes "detienen": aturden más).
 - **Jefe:** El Gurú Millonario (tira cursos, embiste, llama refuerzos a mitad de vida).
 - **Solidaridad:** plato de pollo para el cartonero, naranjas para Doña Rosa, comida para Don Julio. Cada uno agradece y da una pista.
 - **Maradona:** Mariano abre el librito, se oscurece el cielo, Diego baja y patea cinco pelotas a cinco enemigos.
-- Coca-Cola en heladeras y dispensers, foto de Chipi como pista, vidas, continues, puntaje.
+- Latas de Cola en heladeras y dispensers, foto de Chipi como pista, vidas, continues, puntaje.
 - Final del nivel: el Gurú confiesa, suben a la moto de Juancho y se revela el **primer dígito: 1**.
-- Música y sonidos chiptune originales, generados por código.
+- **Nivel 2:** persecución en moto por la avenida (autos, colectivos, pozos, conos, agentes de tránsito a pie y en moto), collar y huesito de Chipi, jefe: el patrullero.
+- **Nivel 3:** políticos de cartón, funcionarios corruptos, operadores, guardaespaldas; vecinos para ayudar y la empleada que entrega la carpeta del secuestro.
+- **Nivel 4:** la marcha de jubilados y la ronda de las Madres (nunca se los ataca); policías, balas de goma, escudos; El Veloz, El Grandote y El Estratega.
+- **Casa de Gobierno:** el código 1986 y El Peluca, que se transforma y saca la motosierra.
+- Música y sonidos chiptune originales, generados por código (una canción por nivel).
 
 ## Estructura del código (para el programador)
 
@@ -47,25 +63,26 @@ js/engine.js        pantalla, teclado/joystick, sonido y música
 js/retratos.js      retratos pixel art de Juancho y Mariano, generados a partir de fotos reales
 js/cabezas.js       cabezas de Juancho y Mariano dibujadas píxel por píxel (con expresiones)
 js/art.js           el resto del pixel art (dibujado por código)
+js/art2.js          arte de los niveles 2 a 4: centro, Plaza de Mayo, Casa Rosada, salón, patrullero
 js/entities.js      jugadores, enemigos, jefe, proyectiles, objetos, vecinos, Diego
-js/levels.js        datos de los niveles (fachadas, oleadas, ítems, vecinos)
+js/enemigos2.js     enemigos y jefes de los niveles 3, 4 y del final; la marcha
+js/levels.js        datos del Nivel 1 (fachadas, oleadas, ítems, vecinos)
 js/scenes.js        título, cinemáticas, juego, pantalla del dígito, game over
+js/moto.js          Nivel 2: la persecución en moto
+js/historia.js      niveles 3, 4 y final, cinemáticas, teclado 1986, pantalla de FIN y música nueva
 js/main.js          bucle principal a 60 cuadros por segundo
 docs/               documentos de diseño + decisiones del prototipo
 ```
 
 JavaScript puro, sin dependencias ni compilación. Resolución nativa 320×224 (como la Sega Genesis), escalada en pantalla.
 
-**Atajos de desarrollo:** `index.html#demo=intro`, `#demo=pelea`, `#demo=jefe`, `#demo=diego`, `#demo=logo`, `#demo=final`, `#demo=controles`, `#demo=personajes` (hoja con todos los personajes; flechas ← → cambian de pose).
+**Atajos de desarrollo:** `index.html#demo=intro`, `#demo=pelea`, `#demo=jefe`, `#demo=diego`, `#demo=logo`, `#demo=final`, `#demo=controles`, `#demo=personajes` (hoja con todos los personajes; flechas ← → cambian de pose), `#demo=nivel2`, `#demo=nivel3`, `#demo=nivel4`, `#demo=jefefinal` (con `&fase=2` arranca transformado), `#demo=teclado`, `#demo=fin`. En los niveles se puede agregar `&x=` (posición) y `&ola=` (oleada).
 
 **Personalizar el aspecto:** los colores de Juancho, Mariano y Chipi están en `js/config.js` (`LOOKS` y `CHIPI_COLORES`), para que se parezcan a los de verdad.
 
 ## Próximos pasos
 
-1. Nivel 2 — La persecución (moto, collar y huesito).
-2. Nivel 3 — Camino al poder.
-3. Nivel 4 — Plaza de Mayo (marcha de jubilados como zona protegida, policías, grupos de choque, tres guardaespaldas).
-4. Casa de Gobierno: teclado 1986, jefe final en dos fases, final en El Salón del Sir.
-5. Reemplazar el arte por código por sprites dibujados a mano, cuando los haya.
+1. Probarlo entero con gente y ajustar dificultad y duración (todo en `js/config.js` y en los datos de cada nivel).
+2. Reemplazar los cuerpos dibujados por código por sprites hechos a mano o digitalizados de fotos, cuando los haya.
 
 La fuente "Press Start 2P" (de CodeMan38) se usa bajo licencia SIL Open Font License (`assets/fonts/OFL.txt`).

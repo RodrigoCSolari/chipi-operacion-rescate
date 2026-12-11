@@ -8,14 +8,13 @@ const CONFIG = {
   VIDAS: 3,                    // vidas por jugador
   CONTINUES: 3,                // continues por partida
   VIDA_JUGADOR: 100,
-  COCA_CURA: 35,               // vida que recupera una Coca-Cola
+  COCA_CURA: 35,               // vida que recupera una lata de Cola
 
   SOLIDARIDAD_MAX: 100,
-  SOLIDARIDAD_POR_ACCION: 34,  // 3 acciones llenan la barra
+  SOLIDARIDAD_POR_ACCION: 34,  // 3 acciones llenan la barra (se vacía al invocar a Diego y se vuelve a llenar)
 
-  // El documento ubica a Maradona a partir del Nivel 3.
-  // En el prototipo está en 1 para poder probarlo. Para la versión final: 3.
-  MARADONA_NIVEL_MINIMO: 1,
+  // Maradona se habilita a partir del Nivel 3 (confirmado). Para probarlo antes: index.html#maradona
+  MARADONA_NIVEL_MINIMO: /maradona/.test(location.hash) ? 1 : 3,
   DIEGO_DANIO_JEFE: 15,        // daño de cada pelota de Diego contra un jefe
 
   // Especiales: cada N enemigos derrotados el jugador gana una carga (contador individual).
@@ -24,6 +23,7 @@ const CONFIG = {
   CARGAS_INICIALES: 1,
 
   MULT_VIDA_2J: 1.35,          // con 2 jugadores los enemigos aguantan más
+  DIFICULTAD_POR_NIVEL: 0.15,  // +15% de vida de los enemigos en cada nivel
   OBJETOS_DEL_CARRO: 3,        // objetos que da el carro del cartonero después de ayudarlo
 };
 

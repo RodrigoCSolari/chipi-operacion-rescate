@@ -328,6 +328,11 @@ function drawPerson(sx, sy, facing, L, pose, f, o = {}) {
     R(tx + tw - 8, tY, 5, 2, shade(skin, 0.85), true); // cuello de la remera
     if (build === 'fornido') R(tx + 4, tY + 8, tw - 6, 1, shade(shirt, 0.72), true);
   }
+  if (L.campera) { // campera de cuero: cierre, solapas y brillo
+    R(tx + tw - 6, tY, 1, 19, '#9aa4ab', true); R(tx + tw - 8, tY, 3, 4, shade(shirt, 1.7), true);
+    R(tx + tw - 4, tY, 3, 4, shade(shirt, 1.7), true); R(tx + 4, tY + 3, 2, 12, shade(shirt, 1.9), true);
+  }
+  if (L.banda) { R(tx + 1, tY + 2, 3, 3, L.banda, true); R(tx + 3, tY + 5, 4, 3, L.banda, true); R(tx + 6, tY + 8, 4, 3, L.banda, true); R(tx + 9, tY + 11, 4, 3, L.banda, true); R(tx + 12, tY + 14, 3, 3, L.banda, true); }
   if (L.delantal) {
     R(tx + 3, tY + 4, tw - 3, 16, L.delantal, true);
     R(tx + 3, tY + 4, 1, 16, shade(L.delantal, 0.7), true);
@@ -463,6 +468,14 @@ function drawPerson(sx, sy, facing, L, pose, f, o = {}) {
       for (const [x, y] of [[0, -5], [5, -4], [9, -5], [13, -2]]) R(hx + x, hy + y, 2, 1, hi, true);
       if (L.patillas) R(hx + 3, hy + 3, 3, 9, pelo, true);
       break;
+    case 'panuelo': // pañuelo blanco atado en la cabeza
+      S(hx - 2, hy - 3, 16, 7, '#f7f7f2', 'h'); S(hx - 3, hy, 5, 9, '#f7f7f2', 'h'); S(hx - 6, hy + 7, 5, 4, '#f7f7f2');
+      R(hx + 1, hy, 10, 1, '#d9d9d0', true); R(hx - 1, hy + 9, 3, 1, '#d9d9d0', true); break;
+  }
+  if (L.casco) { // casco de las unidades de seguridad, con visera
+    S(hx - 3, hy - 5, 18, 11, L.casco, 'h'); S(hx - 3, hy + 2, 5, 9, L.casco, 'h');
+    R(hx + 7, hy + 4, 8, 7, 'rgba(160,200,230,0.55)', true); R(hx + 7, hy + 4, 8, 1, '#dfe6e9', true);
+    R(hx + 1, hy - 3, 8, 1, shade(L.casco, 1.6), true);
   }
 
   } // fin cabeza procedural
@@ -527,6 +540,7 @@ function drawTool(R, S, kind, hx, hy, atk, f) {
     case 'caja': S(hx - 11, hy - 15, 22, 15, '#c49a6c'); R(hx - 11, hy - 9, 22, 1, '#8d6e46', true); R(hx - 1, hy - 15, 3, 6, '#e8d5b0', true); break;
     case 'botella': S(hx - 3, hy - 16, 6, 13, '#55a868'); S(hx - 1, hy - 20, 3, 4, '#55a868'); R(hx, hy - 14, 1, 8, '#a8e6b4', true); break;
     case 'tacho': S(hx - 10, hy - 22, 20, 22, '#2e7d32'); S(hx - 11, hy - 25, 22, 4, '#1b5e20'); R(hx - 5, hy - 19, 1, 16, '#43a047', true); R(hx + 3, hy - 19, 1, 16, '#43a047', true); break;
+    default: if (typeof drawTool2 === 'function') drawTool2(R, S, kind, hx, hy, atk, f);
   }
 }
 
@@ -610,7 +624,7 @@ function drawBus(sx, sy, facing, f) {
   txt('60', Math.round(sx) + facing * 70, Math.round(sy) - 67, '#ffd32a', 'center', 8, null);
 }
 
-function drawMoto(sx, sy, facing, f, riders) {
+function drawMoto(sx, sy, facing, f, riders, o = {}) {
   const k = 1.5;
   ctx.save(); ctx.translate(Math.round(sx), Math.round(sy)); ctx.scale(facing, 1);
   const spin = Math.floor(f / 3) % 2;
@@ -620,8 +634,9 @@ function drawMoto(sx, sy, facing, f, riders) {
   ctx.restore();
   if (riders) {
     // Mariano atrás, Juancho maneja
-    if (riders.includes('mariano')) drawPerson(sx - facing * 14, sy - 6, facing, LOOKS.mariano, 'ride', f);
-    if (riders.includes('juancho')) drawPerson(sx + facing * 2, sy - 6, facing, LOOKS.juancho, 'ride', f);
+    // o.mAtk: Mariano pega con la máquina (o.mDir: hacia dónde), o.jAtk: Juancho tira un tijeretazo
+    if (riders.includes('mariano')) drawPerson(sx - facing * 14, sy - 6, o.mAtk ? (o.mDir || facing) : facing, LOOKS.mariano, 'ride', f, { tool: o.mAtk ? 'maquina' : null, toolAttack: !!o.mAtk, flash: o.flash });
+    if (riders.includes('juancho')) drawPerson(sx + facing * 2, sy - 6, facing, LOOKS.juancho, 'ride', f, { tool: o.jAtk ? 'tijeras' : null, toolAttack: !!o.jAtk, flash: o.flash });
   }
   ctx.save(); ctx.translate(Math.round(sx), Math.round(sy)); ctx.scale(facing, 1);
   const parts = [], R = partsK(parts, k);
@@ -647,6 +662,9 @@ function drawItem(kind, sx, sy, f) {
     case 'plato': R(-7, -3, 14, 3, '#f4f4f4'); R(-5, -4, 10, 1, '#dfe6e9', true); R(-4, -9, 8, 5, '#c8742c'); R(3, -8, 3, 2, '#f4f4f4'); R(-3, -8, 2, 1, '#e9a05a', true); break;
     case 'foto': R(-6, -13, 12, 13, '#fdfdfd'); R(-5, -12, 10, 8, '#7ec8e3', true); R(-4, -7, 6, 2, CHIPI_COLORES.cuerpo, true); R(1, -9, 3, 3, CHIPI_COLORES.cuerpo, true); break;
     case 'naranja': parts.push({ x: 0, y: -3, r: 3, c: '#f39c12' }); R(0, -7, 1, 2, '#27ae60', true); break;
+    case 'remedio': R(-5, -7, 10, 7, '#f4f4f4'); R(-5, -7, 10, 2, '#2c5fa8', true); R(-1, -4, 2, 3, '#e74c3c', true); break;
+    case 'collar': parts.push({ x: 0, y: -5, r: 5, c: CHIPI_COLORES.collar }); parts.push({ x: 0, y: -5, r: 3, c: '#000000', no: true }); R(-1, -1, 3, 3, '#f6c90e'); break;
+    case 'hueso': R(-6, -5, 12, 3, '#f5ecd7'); R(-8, -7, 3, 3, '#f5ecd7'); R(-8, -3, 3, 3, '#f5ecd7'); R(5, -7, 3, 3, '#f5ecd7'); R(5, -3, 3, 3, '#f5ecd7'); break;
   }
   flush(parts);
   if (kind === 'foto' && (f >> 3) % 3 === 0) { rect(7, -15, 1, 3, '#ffffff'); rect(6, -14, 3, 1, '#ffffff'); }
@@ -717,7 +735,7 @@ function drawProp(kind, sx, sy, f) {
   } else if (kind === 'parada') {
     rect(sx - 1, sy - 60, 3, 60, '#7f8c8d'); rect(sx - 8, sy - 72, 18, 14, OUTLINE); rect(sx - 7, sy - 71, 16, 12, '#2980b9');
     txt('60', sx + 1, sy - 69, '#ffffff', 'center', 8, null);
-  }
+  } else if (typeof drawProp2 === 'function') drawProp2(kind, sx, sy, f);
 }
 
 function drawProjectile(p, sx, sy, f) {
@@ -743,6 +761,16 @@ function drawProjectile(p, sx, sy, f) {
       if (open) rect(sx - 4, sy - 3, 8, 3, '#2980b9');
       break;
     }
+    case 'cono': { // cono de tránsito girando
+      const up = ((f >> 3) % 2) === 0;
+      ctx.save(); ctx.translate(Math.round(sx), Math.round(sy - 4)); if (!up) ctx.rotate(d * Math.PI / 2);
+      const parts = [];
+      parts.push({ x: -5, y: 4, w: 11, h: 2, c: '#e8590c' });
+      parts.push({ x: -4, y: 0, w: 9, h: 4, c: '#ff7f27' }); parts.push({ x: -3, y: -4, w: 7, h: 4, c: '#ff7f27' }); parts.push({ x: -2, y: -8, w: 5, h: 4, c: '#ff7f27' });
+      parts.push({ x: -3, y: -3, w: 7, h: 2, c: '#ffffff', no: true }); parts.push({ x: -2, y: -7, w: 5, h: 1, c: '#ffffff', no: true });
+      flush(parts); ctx.restore();
+      break;
+    }
     case 'curso': {
       const w = (f >> 2) % 2 ? 10 : 6;
       rect(sx - w / 2 - 1, sy - 8, w + 2, 9, OUTLINE); rect(sx - w / 2, sy - 7, w, 7, '#8e44ad');
@@ -750,6 +778,7 @@ function drawProjectile(p, sx, sy, f) {
       break;
     }
     case 'obj': drawThrowable(p.obj, sx, sy + 6); break;
+    default: if (typeof drawProjectile2 === 'function') drawProjectile2(p, sx, sy, f, d);
   }
 }
 
@@ -807,8 +836,9 @@ const _skyline = (() => {
   return arr;
 })();
 function drawSkyline(camX) {
-  for (const b of _skyline) {
-    const sx = Math.round(b.x - camX * 0.25);
+  const span = 2440, off = (camX * 0.25) % span; // se repite para recorridos largos
+  for (const b0 of _skyline) for (const rep of [0, span]) {
+    const b = b0, sx = Math.round(b.x - off + rep);
     if (sx > W || sx + b.w < 0) continue;
     const top = 104 - b.h;
     rect(sx, top, b.w, GY - top, b.c);
@@ -834,12 +864,13 @@ function signBoard(x, y, w, h, bg, fg, text, sh = null) {
   txt(text, x + w / 2, y + Math.floor((h - 8) / 2), fg, 'center', 8, sh);
 }
 function drawFacade(fc, camX, f) {
-  const x = Math.round(fc.x - camX), w = fc.w, top = fc.top, wall = fc.wall;
-  if (x > W || x + w < 0) return;
+  const x = Math.round(fc.x - camX), w = fc.w, top = fc.top, wall = fc.wall || '#e8a3a3';
+  if (x > W || x + w < 0 || fc.type === 'plaza') return;
   rect(x, top, w, GY - top, wall);
   rect(x, top, w, 4, shade(wall, 0.7)); rect(x, top + 4, w, 1, shade(wall, 1.15));
   rect(x, top, 2, GY - top, shade(wall, 0.8)); rect(x + w - 2, top, 2, GY - top, shade(wall, 0.8));
-  for (let wy = top + 10; wy + 20 <= 72; wy += 26) for (let wx = x + 12; wx + 14 <= x + w - 8; wx += 28) balcon(wx, wy, wall);
+  const sinBalcon = fc.type === 'cabildo' || fc.type === 'catedral' || fc.type === 'casarosada' || fc.type === 'ministerio';
+  if (!sinBalcon) for (let wy = top + 10; wy + 20 <= 72; wy += 26) for (let wx = x + 12; wx + 14 <= x + w - 8; wx += 28) balcon(wx, wy, wall);
   rect(x, 74, w, 2, shade(wall, 0.75));
   const glass = (gx, gy, gw, gh, c = '#9fd3e6') => { rect(gx - 1, gy - 1, gw + 2, gh + 2, '#2d3436'); rect(gx, gy, gw, gh, c); ctx.fillStyle = 'rgba(255,255,255,0.35)'; for (let i = 6; i < gw - 2; i += 22) ctx.fillRect(gx + i, gy + 1, 2, gh - 2); };
   const door = (dx, c = '#5d3a1a') => { rect(dx - 1, 89, 20, 37, OUTLINE); rect(dx, 90, 18, 36, c); rect(dx + 3, 93, 12, 16, '#9fd3e6'); rect(dx + 14, 110, 2, 3, '#f6c90e'); };
@@ -940,6 +971,7 @@ function drawFacade(fc, camX, f) {
       door(x + w - 28);
       break;
     }
+    default: if (typeof drawFacade2 === 'function') drawFacade2(fc, x, w, top, wall, glass, door, f);
   }
 }
 function drawStreet(camX) {
@@ -956,6 +988,7 @@ function drawStreet(camX) {
   for (let x = -o2; x < W; x += 40) ctx.fillRect(x, 205, 20, 2);
 }
 function drawBackground(level, camX, f) {
+  if (level.drawBg) { level.drawBg(camX, f); return; }
   drawSky(level.sky || SKY_DAY);
   drawSkyline(camX);
   for (const fc of level.facades) drawFacade(fc, camX, f);

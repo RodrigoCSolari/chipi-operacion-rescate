@@ -46,7 +46,7 @@ const LEVEL1 = (() => {
   const length = 2560;
   const facades = buildFacades(BARRIO_FACHADAS, length);
 
-  // heladeras de comercios (se rompen y dan Coca-Cola)
+  // heladeras de comercios (se rompen y dan una lata de Cola)
   const breakables = [];
   for (const f of facades) if ((f.type === 'kiosco' || f.type === 'almacen') && f.x < 2300) breakables.push({ kind: 'heladera', x: f.x + f.w - 16, y: 135, drop: 'coca' });
   breakables.push({ kind: 'dispenser', x: 1015, y: 134, drop: 'coca' });

@@ -73,6 +73,22 @@ function devBoot() {
   else if (d === 'logo') { play(80, 0); run(30); }
   else if (d === 'final') { Campaign.codigo[0] = 1; Game.set(new DigitScene(1)); run(120); }
   else if (d === 'personajes') Game.set(new SheetScene());
+  // niveles nuevos: #demo=nivel2 | nivel3 | nivel4 | jefefinal | teclado | fin  (y &x=posición de cámara, &ola=n)
+  else if (/^nivel[234]$|^jefefinal$/.test(d)) {
+    const q = new URLSearchParams(location.hash.slice(1)), n = d === 'jefefinal' ? 5 : +d.slice(5);
+    Campaign.codigo = [1, 9, 8, 6].map((v, i) => (i < n - 1 ? v : null));
+    if (n === 2) { Game.set(new MotoScene()); if (q.get('x')) Game.scene.camX = +q.get('x'); }
+    else {
+      const L = { 3: LEVEL3, 4: LEVEL4, 5: LEVEL_FINAL }[n];
+      Game.set(new PlayScene(L)); G.toasts = []; G.toastCur = null;
+      const x = +(q.get('x') || 0), ola = +(q.get('ola') || 0);
+      G.camX = x; G.waveIdx = ola; G.players.forEach((p, i) => { p.x = x + 90 + i * 30; p.y = 160 + i * 25; });
+    }
+    run(+(q.get('run') || 200));
+    if (q.get('fase') === '2' && G.boss) { G.boss.takeHit(99999, 1, true, null); run(+(q.get('run2') || 260)); }
+  }
+  else if (d === 'teclado') { Campaign.codigo = [1, 9, 8, 6]; Game.set(new KeypadScene()); run(+(new URLSearchParams(location.hash.slice(1)).get('run') || 230)); }
+  else if (d === 'fin') { Game.set(new EndScene()); run(260); }
   else if (d === 'retratos') Game.set({ update() {}, draw() {
     rect(0, 0, W, H, '#2a2f45');
     drawPortrait('juancho', 'big', 30, 30, '#ffd32a'); drawPortrait('mariano', 'big', 100, 30, '#38d9ff');

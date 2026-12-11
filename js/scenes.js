@@ -42,9 +42,13 @@ class PlayScene {
     for (const it of level.items) this.add(new Item(it.kind, it.x, it.y));
     for (const n of level.npcs) this.add(new NPC(n));
     Music.play(level.music);
-    this.banner('NIVEL ' + level.num, level.name, 120);
-    this.toast('P1: W A S D mover · J piña · K patada · L arma · ESPACIO salto. Combos: 3 golpes mezclando piña y patada.');
-    this.toast('ESPECIAL: abajo, adelante + ARMA (se carga cada 3 enemigos). ATAQUE FUERTE: adelante + ARMA.');
+    this.banner(level.bannerA || 'NIVEL ' + level.num, level.name, 120);
+    if (level.num === 1) {
+      this.toast('P1: W A S D mover · J piña · K patada · L arma · ESPACIO salto. Combos: 3 golpes mezclando piña y patada.');
+      this.toast('ESPECIAL: abajo, adelante + ARMA (se carga cada 3 enemigos). ATAQUE FUERTE: adelante + ARMA.');
+    }
+    for (const t of level.toasts || []) this.toast(t, 'pista');
+    if (level.extras) level.extras(this);
   }
   // ---------- helpers usados por las entidades ----------
   add(e) { this.entities.push(e); return e; }
@@ -65,9 +69,13 @@ class PlayScene {
   spawnEnemy(type, side) {
     const x = side === 'L' ? this.camX - 24 : this.camX + W + 24;
     const y = rand(this.level.yMin + 6, this.level.yMax - 6);
-    const e = type === 'guru' ? new Boss(x, y) : new Enemy(type, x, y);
-    if (this.activePlayers().length > 1) { e.hp = e.maxHp = Math.round(e.maxHp * CONFIG.MULT_VIDA_2J); }
-    if (type === 'guru') this.boss = e;
+    const BC = typeof BOSS_CLASSES !== 'undefined' && BOSS_CLASSES[type];
+    const e = type === 'guru' ? new Boss(x, y) : BC ? new BC(x, y) : new Enemy(type, x, y);
+    // la dificultad sube con cada nivel: los enemigos aguantan más
+    const mult = (this.activePlayers().length > 1 ? CONFIG.MULT_VIDA_2J : 1) * (1 + CONFIG.DIFICULTAD_POR_NIVEL * (this.level.num - 1));
+    e.hp = e.maxHp = Math.round(e.maxHp * mult);
+    if (e.maxHp2) e.maxHp2 = Math.round(e.maxHp2 * mult);
+    if (e.isBoss) this.boss = e;
     if (type === 'vendedor' || type === 'guru') e.say(choose(e.def.lines), 100);
     return this.add(e);
   }
@@ -95,7 +103,8 @@ class PlayScene {
   onEnemyKilled(e) {
     const k = e.lastHitter;
     if (k && k.isPlayer) { k.score += e.def.score; k.onKill(); }
-    if (e.isBoss) {
+    if (e.isBoss && e.noEnd) { if (this.boss === e) this.boss = null; }
+    else if (e.isBoss) {
       this.levelDone = true;
       for (const o of this.enemiesList()) if (o !== e) o.takeHit(999, 1, true, null);
     }
@@ -114,6 +123,7 @@ class PlayScene {
     if (this.hitstop > 0) { this.hitstop--; return; }
     for (let i = 0; i < this.entities.length; i++) { const e = this.entities[i]; if (!e.dead) e.update(); }
     this.entities = this.entities.filter((e) => !e.dead);
+    if (typeof runFrameTimers === 'function') runFrameTimers();
     if (this.f % 12 === 0) this.assignTokens();
     this.separate();
     this.updateCamera();
@@ -180,12 +190,13 @@ class PlayScene {
       this.waveOn = true; this.waveT = 0; this.goT = 0;
       this.spawnQ = wv.enemies.map((e) => ({ type: e[0], side: e[1], t: e[2] || 0, done: false }));
       if (wv.enemies.some((e) => e[0] === 'vendedor' || e[0] === 'guru')) this.showLogo();
-      if (wv.boss) { Music.play('boss'); this.banner('¡JEFE!', 'EL GURÚ MILLONARIO', 150, '#ff7675'); }
+      if (wv.boss) { Music.play(wv.music || 'boss'); this.banner(wv.titulo || '¡JEFE!', wv.bossName || 'EL GURÚ MILLONARIO', 150, '#ff7675'); }
+      if (wv.toast) this.toast(wv.toast, 'pista');
     }
     if (this.waveOn) {
       this.waveT++;
       for (const s of this.spawnQ) if (!s.done && this.waveT >= s.t) { s.done = true; this.spawnEnemy(s.type, s.side); }
-      if (this.spawnQ.every((s) => s.done) && this.enemiesList().length === 0 && !wv.boss) {
+      if (this.spawnQ.every((s) => s.done) && this.enemiesList().length === 0 && (!wv.boss || !this.boss)) {
         this.waveOn = false; this.waveIdx++; this.goT = 200;
       }
     }
@@ -195,6 +206,7 @@ class PlayScene {
       if (this.eventsDone.has(i) || this.camX < ev.at) return;
       this.eventsDone.add(i);
       if (ev.type === 'colectivo') this.add(new Colectivo(ev.dir));
+      else if (typeof levelEvent === 'function') levelEvent(this, ev);
     });
   }
   updateParts() {
@@ -218,10 +230,12 @@ class PlayScene {
   }
   finishLevel() {
     for (const p of this.players) if (p) Campaign.score[p.idx] = p.score;
-    Campaign.codigo[this.level.num - 1] = DIGITOS[this.level.num - 1];
+    if (this.level.num <= 4) Campaign.codigo[this.level.num - 1] = DIGITOS[this.level.num - 1];
     const lvl = this.level, cam = this.camX, bx = this.boss ? this.boss.x : cam + 200, by = this.boss ? this.boss.y : 170;
     const pos = this.players.filter(Boolean).map((p) => ({ char: p.char, x: p.x, y: p.y }));
-    Game.set(new Cutscene(lvl, cam, (s) => outro1Script(s, pos, bx, by), () => Game.set(new DigitScene(lvl.num))));
+    const outro = lvl.outro || outro1Script;
+    const after = lvl.afterOutro || (() => Game.set(new DigitScene(lvl.num)));
+    Game.set(new Cutscene(lvl, cam, (s) => outro(s, pos, bx, by), after));
   }
 
   // ---------- dibujo ----------
@@ -300,7 +314,7 @@ class PlayScene {
     }
     // solidaridad + código + pistas
     const full = Campaign.solidaridad >= CONFIG.SOLIDARIDAD_MAX;
-    const label = full ? '¡DIEGO LISTO!' : 'SOLIDARIDAD';
+    const label = !full ? 'SOLIDARIDAD' : Campaign.level >= CONFIG.MARADONA_NIVEL_MINIMO ? '¡DIEGO LISTO!' : 'DIEGO: NIVEL ' + CONFIG.MARADONA_NIVEL_MINIMO;
     txt(label, W / 2, 3, full ? ((this.f >> 3) % 2 ? '#f6c90e' : '#74b9e8') : '#ff9fb0', 'center');
     drawHeart(W / 2 - 46, 13, '#ff4d6d', 1);
     bar(W / 2 - 38, 13, 80, 5, Campaign.solidaridad / CONFIG.SOLIDARIDAD_MAX, full ? ((this.f >> 3) % 2 ? '#f6c90e' : '#74b9e8') : '#ff6b81', '#3d1f2b');
@@ -314,9 +328,13 @@ class PlayScene {
     txt(String(Campaign.pistas.length), W / 2 + 27, 22, '#f5e6cc', 'left');
     // jefe
     if (this.boss && !this.boss.dead) {
+      const b = this.boss;
       rect(0, 206, W, 18, 'rgba(0,0,0,0.6)');
-      txt(this.boss.def.name, 6, 208, '#ff7675');
-      bar(170, 210, 144, 6, this.boss.hp / this.boss.maxHp, '#e74c3c');
+      txt(b.bossLabel || b.def.name, 6, 208, '#ff7675');
+      if (b.maxHp2) { // jefe final: dos barras (una por fase)
+        bar(170, 208, 144, 4, b.phase === 1 ? b.hp / b.maxHp : 0, '#e74c3c');
+        bar(170, 215, 144, 4, b.phase === 1 ? 1 : b.hp / b.maxHp, '#ff9f43', '#3b2a0d');
+      } else bar(170, 210, 144, 6, b.hp / b.maxHp, '#e74c3c');
     }
   }
   drawPause() {
@@ -543,7 +561,7 @@ class DigitScene {
   update() {
     this.f++;
     if (this.f === 70) Sound.sfx('logo');
-    if (this.f > 100 && anyConfirm()) { Sound.sfx('confirm'); Game.set(new ComingSoonScene()); }
+    if (this.f > 100 && anyConfirm()) { Sound.sfx('confirm'); if (typeof nextAfterDigit === 'function') nextAfterDigit(this.n); else Game.set(new ComingSoonScene()); }
   }
   draw() {
     rect(0, 0, W, H, '#0c1230');
@@ -565,8 +583,9 @@ class DigitScene {
       const v = Campaign.codigo[i];
       txt(v == null ? '?' : String(v), x + 4, 150, v == null ? '#555577' : '#f6c90e', 'left', 16, null);
     }
-    txt('PRIMER DÍGITO DEL CÓDIGO DE ACCESO', W / 2, 180, '#ffffff', 'center');
-    if (this.f > 100 && (this.f >> 4) % 2) txt('APRETÁ ENTER', W / 2, 202, '#74b9e8', 'center');
+    txt(['PRIMER', 'SEGUNDO', 'TERCER', 'CUARTO'][this.n - 1] + ' DÍGITO DEL CÓDIGO DE ACCESO', W / 2, 180, '#ffffff', 'center');
+    if (this.n === 4 && this.f > 60) txt('1986: MÉXICO, EL AÑO DE DIEGO', W / 2, 192, '#f6c90e', 'center');
+    if (this.f > 100 && (this.f >> 4) % 2) txt('APRETÁ ENTER', W / 2, 206, '#74b9e8', 'center');
   }
 }
 

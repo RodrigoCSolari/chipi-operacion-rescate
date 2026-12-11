@@ -46,7 +46,7 @@ const ENEMY_TYPES = {
     lines: ['LA CUOTA VENCE HOY.', 'EL JEFE QUIERE SU PLATA.', '¿VOS SOS EL PELUQUERO?'],
   },
   transito: {
-    name: 'AGENTE DE TRÁNSITO', hp: 18, speed: 1.0, dmg: 4, reach: 26, score: 200, stun: 36, tool: 'talonario',
+    name: 'AGENTE DE TRÁNSITO', hp: 18, speed: 1.0, dmg: 4, reach: 26, score: 200, stun: 36, tool: 'talonario', cono: true,
     look: { piel: '#e8b796', pelo: '#5b3a29', hair: 'cap', gorra: '#ecf0f1', remera: '#d4ff3a', suit: null, pantalon: '#2c3e50', zapas: '#111111', vest: true, mangas: false },
     lines: ['¡ALTO AHÍ!', '¡DOCUMENTOS!', '¡MAL ESTACIONADO!', '¡MULTA!'],
   },
@@ -67,6 +67,7 @@ function drawHintArrow(x, y) {
 }
 
 const RANGED = { pose: 'weapon', dur: 26, a0: 99, a1: -1, proj: 'laptop', projFrame: 12, windup: 12 };
+const CONO_THROW = { pose: 'punch', dur: 24, a0: 99, a1: -1, proj: 'cono', projFrame: 12, windup: 10 };
 const BOSS_PUNCH = { pose: 'punch', dur: 26, a0: 12, a1: 15, dmg: 11, reach: 28 };
 const BOSS_THROW = { pose: 'weapon', dur: 44, a0: 99, a1: -1, proj: 'cursos', projFrame: 18, windup: 18 };
 const BOSS_DASH = { pose: 'weapon', dur: 56, a0: 16, a1: 42, dmg: 13, reach: 26, knock: true, dash: 4, windup: 16, sfx: 'swing' };
@@ -343,6 +344,8 @@ class Enemy extends Fighter {
     this.cool = randi(40, 90); this.offY = rand(-20, 20); this.hang = rand(50, 80);
     this.w = d.heavy ? 13 : 10; this.speechT = 0; this.seed = randi(0, 50);
     this.melee = { pose: d.atkPose || 'punch', dur: d.atkDur || 22, a0: d.a0 || 10, a1: (d.a0 || 10) + 3, dmg: d.dmg, reach: d.reach, knock: !!d.knockHit, sfx: 'swing' };
+    this.rangedMove = d.ranged && d.ranged !== 'laptop' ? Object.assign({}, RANGED, { proj: d.ranged }, d.rangedMove || {}) : RANGED;
+    if (d.scale) this.scale = d.scale;
   }
   canBeHit() { return !this.dead && !['down', 'fall', 'dead', 'getup'].includes(this.state); }
   say(text, frames = 120) { this.speech = text; this.speechT = frames; }
@@ -371,12 +374,18 @@ class Enemy extends Fighter {
     let gx, gy, sp = d.speed;
     if (d.keepAway) {
       // vendedor de cursos: mantiene distancia, tira laptops, retrocede si te acercás
-      gx = tgt.x + side * 72; gy = tgt.y + this.offY * 0.3;
+      gx = tgt.x + side * (d.keepDist || 72); gy = tgt.y + this.offY * 0.3;
       if (adx < 40) sp = d.speed * 1.2;
-      if (this.cool <= 0 && Math.abs(dy) < 7 && adx > 44 && adx < 200 && this.onScreen()) { this.facing = sign(dx) || 1; this.startMove(RANGED); this.cool = randi(90, 150); return; }
+      if (this.cool <= 0 && Math.abs(dy) < 7 && adx > 44 && adx < 200 && this.onScreen()) { this.facing = sign(dx) || 1; this.startMove(this.rangedMove); this.cool = randi(d.coolMin || 90, d.coolMax || 150); return; }
       if (this.cool <= 0 && adx < 36 && Math.abs(dy) < 8 && tgt.canBeHit()) { this.facing = sign(dx) || 1; this.startMove(this.melee); this.cool = randi(50, 80); return; }
     } else if (this.hasToken) { gx = tgt.x + side * (d.reach - 2) * sc; gy = tgt.y; }
-    else { gx = tgt.x + side * this.hang; gy = clamp(tgt.y + this.offY, G.level.yMin, G.level.yMax); }
+    else {
+      gx = tgt.x + side * this.hang; gy = clamp(tgt.y + this.offY, G.level.yMin, G.level.yMax);
+      // agente de tránsito sin turno para pegar: tira conos desde lejos
+      if (d.cono && this.cool <= 0 && Math.abs(dy) < 7 && adx > 50 && adx < 150 && this.onScreen() && Math.random() < 0.02) {
+        this.facing = sign(dx) || 1; this.startMove(CONO_THROW); this.cool = randi(120, 200); this.say('¡CONO!', 50); return;
+      }
+    }
     // nunca se esconden fuera de la pantalla: el jugador siempre tiene que poder alcanzarlos
     gx = clamp(gx, G.camX + 18, G.camX + W - 18);
     const ex = gx - this.x, ey = gy - this.y;
@@ -391,6 +400,10 @@ class Enemy extends Fighter {
   }
   onScreen() { return this.x > G.camX + 8 && this.x < G.camX + W - 8; }
   fire(kind) {
+    if (kind === 'cono') {
+      const pr = new Projectile(this.x + this.facing * 10, this.y, 34, this.facing * 2.4, 1.6, 'cono', 'enemy', 5, this);
+      pr.grav = 0.09; G.add(pr); Sound.sfx('throw');
+    }
     if (kind === 'laptop') { G.add(new Projectile(this.x + this.facing * 12, this.y, 36, this.facing * 2.8, 0.6, 'laptop', 'enemy', 7, this)); Sound.sfx('throw'); }
     if (kind === 'cursos') {
       for (const dy of [-12, 0, 12]) G.add(new Projectile(this.x + this.facing * 16, clamp(this.y + dy, G.level.yMin, G.level.yMax), 46, this.facing * 3.2, 0, 'curso', 'enemy', 9, this));
@@ -470,6 +483,8 @@ class Projectile {
     if (this.z <= 0) {
       if (this.kind === 'pelota') { this.z = 0; this.vz = Math.abs(this.vz) * 0.6 + 1.2; }
       else if (this.kind === 'cigRain') { G.smoke(this.x, this.y, 2); this.dead = true; return; }
+      else if (this.kind === 'cono') { G.smoke(this.x, this.y, 2); Sound.sfx('thud'); this.dead = true; return; }
+      else if (this.onGround) { this.onGround(this); return; }
       else if (this.kind === 'obj') { this.shatter(); return; }
       else if (this.kind !== 'diego') this.z = 0;
     }
@@ -534,6 +549,8 @@ class Item {
         return true;
       case 'naranja':
         G.naranjas++; Sound.sfx('pickup'); G.popText(this.x, this.y, 'NARANJA ' + G.naranjas + '/3', '#f39c12'); return true;
+      case 'remedio':
+        G.naranjas++; Sound.sfx('pickup'); G.popText(this.x, this.y, 'REMEDIO ' + G.naranjas + '/3', '#74b9ff'); return true;
     }
     return false;
   }
@@ -577,20 +594,22 @@ class NPC {
     Object.assign(this, d);
     this.z = 0; this.t = 0; this.helped = false; this.asked = false; this.speechT = 0; this.dead = false;
     this.isNPC = true; this.shadow = true; this.facing = d.facing || -1;
-    this.look = LOOKS[d.kind]; this.cart = d.kind === 'cartonero'; this.stock = 0; this.alpha = 1;
+    this.look = LOOKS[d.look || d.kind]; this.cart = d.kind === 'cartonero'; this.stock = 0; this.alpha = 1;
+    this.drawAs = d.drawAs || d.kind;
   }
   say(text, frames = 200) { this.speech = text; this.speechT = frames; }
   update() {
     this.t++;
     if (this.speechT > 0) this.speechT--;
     if (this.helped) {
-      if (this.kind === 'vecina' && this.t > 180) { this.x += 0.5 * this.facing; this.alpha = Math.max(0, this.alpha - 0.01); if (this.alpha <= 0) this.dead = true; }
+      if (this.drawAs === 'vecina' && this.t > 180) { this.x += 0.5 * this.facing; this.alpha = Math.max(0, this.alpha - 0.01); if (this.alpha <= 0) this.dead = true; }
       return;
     }
     for (const p of G.activePlayers()) {
       const dx = Math.abs(p.x - this.x), dy = Math.abs(p.y - this.y);
       if (!this.asked && dx < 90) { this.asked = true; this.say(this.pedido); }
       if (dx < 26 && dy < 14) {
+        if (this.needs === 'nada') { this.entrega(p); break; }
         if (this.needs === 'plato' && p.carry === 'plato') { p.carry = null; this.help(p); break; }
         if (this.needs === 'naranjas' && G.naranjas >= 3) { G.naranjas -= 3; this.help(p); break; }
       }
@@ -606,10 +625,17 @@ class NPC {
     if (this.cart) { this.stock = CONFIG.OBJETOS_DEL_CARRO; this.pista += ' Podés sacar objetos del carro para arrojar (PIÑA cerca del carro).'; }
     if (this.pista) G.toast(this.pista, 'pista');
   }
+  // alguien que les entrega una pista (no suma solidaridad: los ayuda a ellos)
+  entrega(p) {
+    this.helped = true; this.t = 0;
+    this.say(this.gracias, 240); Sound.sfx('pickup'); p.score += 1000;
+    if (this.pistaId) Campaign.pistas.push(this.pistaId);
+    if (this.pista) G.toast(this.pista, this.icon || 'pista');
+  }
   draw(camX) {
     const sx = this.x - camX, sy = this.y;
     if (sx < -60 || sx > W + 60) return;
-    switch (this.kind) {
+    switch (this.drawAs) {
       case 'cartonero':
         drawCart(sx + this.facing * 30, sy, this.facing, this.stock);
         drawPerson(sx, sy, this.facing, this.look, this.helped ? 'stand' : 'push', this.t, { tool: this.helped ? 'plato' : null });
@@ -621,17 +647,18 @@ class NPC {
         if (!this.helped) { rect(sx - 26, sy - 14, 16, 12, OUTLINE); rect(sx - 25, sy - 13, 14, 10, '#c49a6c'); rect(sx - 23, sy - 10, 10, 1, '#8d6e46'); }
         break;
       case 'vecina':
-        drawPerson(sx, sy, this.facing, this.look, this.helped ? 'wave' : 'stand', this.t, { tool: this.helped ? null : 'bolsa', alpha: this.alpha });
+        drawPerson(sx, sy, this.facing, this.look, this.helped ? 'wave' : 'stand', this.t, { tool: this.helped ? null : (this.tool || 'bolsa'), alpha: this.alpha });
         break;
     }
     if (!this.helped) {
       const bob = Math.round(Math.sin(G.f * 0.15) * 2);
-      const top = sy - (this.kind === 'calle' ? 58 : PERSON_H + 10) + bob;
-      drawHeart(sx - 5, top, '#ff4d6d', 2);
+      const top = sy - (this.drawAs === 'calle' ? 58 : PERSON_H + 10) + bob;
+      if (this.needs === 'nada') { if ((G.f >> 4) % 2) txt('!', sx, top, '#f6c90e', 'center', 16); }
+      else drawHeart(sx - 5, top, '#ff4d6d', 2);
       if (this.needs === 'naranjas') txt(G.naranjas + '/3', sx + 8, top, '#f39c12', 'left', 8);
       if (this.needs === 'plato') { rect(sx + 7, top + 6, 10, 2, '#f4f4f4'); rect(sx + 9, top + 2, 6, 4, '#c8742c'); }
     }
-    if (this.speechT > 0) G.bubbles.push({ x: sx, y: sy - (this.kind === 'calle' ? 62 : PERSON_H + 14), text: this.speech, col: '#1e3799' });
+    if (this.speechT > 0) G.bubbles.push({ x: sx, y: sy - (this.drawAs === 'calle' ? 62 : PERSON_H + 14), text: this.speech, col: '#1e3799' });
   }
 }
 
