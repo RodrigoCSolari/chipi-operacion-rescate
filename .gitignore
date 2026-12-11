@@ -1,0 +1,7 @@
+# fotos originales de referencia (no se publican)
+fotos/
+# sistema
+Thumbs.db
+.DS_Store
+desktop.ini
+node_modules/
