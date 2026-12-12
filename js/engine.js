@@ -222,6 +222,11 @@ const Sound = {
       case 'empty': this.tone(150, 0.12, 'square', 0.12); break;
       case 'whistle': this.tone(2800, 0.25, 'square', 0.07, 2600); break;
       case 'logo': arp([392, 523, 659, 784, 1047], 0.05, 'square', 0.12, 0.12); break;
+      case 'hinchada': // la tribuna: ruido de gente + "¡dale, dale!"
+        for (let i = 0; i < 4; i++) this.noise(0.25, 0.22, 900 + i * 300, t + i * 0.18);
+        arp([392, 392, 523, 523, 659], 0.12, 'square', 0.12, 0.1); break;
+      case 'escupir': this.noise(0.08, 0.35, 3000, t, null, 'highpass'); this.tone(900, 0.06, 'square', 0.08, 300, t + 0.03); break;
+      case 'cafe': this.noise(0.3, 0.12, 1200); arp([392, 494, 587], 0.08, 'triangle', 0.18, 0.14); break;
     }
   },
 };
@@ -298,10 +303,13 @@ const TRACKS = {
 };
 
 const Music = {
-  cur: null, name: null, step: 0, next: 0, after: null,
-  play(name, after = null) {
+  cur: null, name: null, step: 0, next: 0, after: null, mem: {},
+  // resume: retoma la canción donde había quedado (para ir y volver entre el tango y el rock)
+  play(name, after = null, resume = false) {
     if (this.name === name && !after) return;
-    this.name = name; this.cur = TRACKS[name]; this.step = 0; this.next = 0; this.after = after;
+    if (this.name && this.cur && this.cur.loop !== false) this.mem[this.name] = this.step;
+    this.name = name; this.cur = TRACKS[name]; this.next = 0; this.after = after;
+    this.step = resume && this.mem[name] && this.cur ? this.mem[name] % this.cur.len : 0;
   },
   stop() { this.cur = null; this.name = null; },
   update() {

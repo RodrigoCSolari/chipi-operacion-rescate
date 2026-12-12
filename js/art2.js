@@ -44,6 +44,11 @@ function drawTool2(R, S, kind, hx, hy, atk, f) {
       S(hx, hy - 30, 2, 34, '#8d6e46');
       S(hx - 14, hy - 44, 30, 15, '#f4f4f0'); R(hx - 12, hy - 41, 26, 2, '#2c5fa8', true); R(hx - 12, hy - 36, 20, 2, '#c0392b', true); R(hx - 12, hy - 33, 23, 1, '#2d3436', true);
       break;
+    case 'termo': // canasta del cafetero: termo rojo y vasitos
+      S(hx - 6, hy - 1, 15, 8, '#c49a6c'); R(hx - 6, hy + 2, 15, 1, '#8d6e46', true);
+      S(hx - 3, hy - 13, 6, 13, '#c0392b'); R(hx - 3, hy - 15, 6, 2, '#2d3436'); R(hx - 2, hy - 11, 1, 8, '#e74c3c', true);
+      R(hx + 4, hy - 4, 3, 4, '#f4f4f4'); R(hx + 7, hy - 4, 2, 4, '#e0e0e0');
+      break;
     case 'bandera': // bandera argentina
       S(hx, hy - 34, 2, 38, '#bdc3c7');
       S(hx + 2, hy - 34, 18, 12, '#75aadb'); R(hx + 2, hy - 30, 18, 4, '#ffffff', true); R(hx + 10, hy - 29, 2, 2, '#f6c90e', true);
@@ -153,6 +158,80 @@ function drawFacade2(fc, x, w, top, wall, glass, door, f) {
       break;
     }
     case 'plaza': break; // espacio abierto: se ve el cielo
+
+    // ----- recorrido en moto por el centro (nivel 2) -----
+    case 'guerrin': { // la pizzería de la avenida Corrientes
+      rect(x + 4, 76, w - 8, 14, '#1a1a1a'); rect(x + 5, 77, w - 10, 1, '#f6c90e'); rect(x + 5, 88, w - 10, 1, '#f6c90e');
+      txt('GÜERRÍN', x + w / 2, 79, '#f6c90e', 'center', 8, '#8e1b1b');
+      awning(x + 4, 92, w - 8, '#8e1b1b', '#f6c90e');
+      glass(x + 8, 102, w - 40, 22, '#4e342e');
+      // el mostrador con pizzas a la vista
+      rect(x + 10, 114, w - 44, 4, '#d7ccc8');
+      for (let i = 0; i < (w - 48) / 16; i++) {
+        const px = x + 18 + i * 16;
+        ctx.fillStyle = '#e6a23c'; ctx.beginPath(); ctx.arc(px, 112, 6, Math.PI, 0); ctx.fill();
+        rect(px - 3, 109, 2, 2, '#c0392b'); rect(px + 2, 110, 2, 1, '#f4f4f4');
+      }
+      door(x + w - 28, '#3e2723');
+      break;
+    }
+    case 'granrex': { // el gran teatro de la avenida Corrientes: fachada vidriada y marquesina enorme
+      rect(x + 4, top + 6, w - 8, 66, '#9fb6c8');
+      ctx.fillStyle = '#7f98ad'; for (let yy = top + 10; yy < 72; yy += 8) ctx.fillRect(x + 4, yy, w - 8, 1);
+      for (let xx = x + 10; xx < x + w - 8; xx += 14) ctx.fillRect(xx, top + 6, 1, 66);
+      rect(x, 74, w, 22, '#f4f4f0'); rect(x, 74, w, 2, '#bdc3c7'); rect(x, 94, w, 2, '#bdc3c7');
+      for (let i = 0; i < w / 6; i++) { const on = ((i + (f >> 3)) % 3) === 0; rect(x + 2 + i * 6, 76, 2, 2, on ? '#fff176' : '#c9b458'); rect(x + 2 + i * 6, 92, 2, 2, on ? '#c9b458' : '#fff176'); }
+      txt('GRAN REX', x + w / 2, 80, '#c0392b', 'center', 8, null);
+      rect(x + 10, 100, 30, 24, '#f4ecd8'); rect(x + 12, 102, 26, 12, '#2c3e50'); rect(x + 14, 104, 8, 8, '#f6c90e'); rect(x + 24, 106, 12, 2, '#ecf0f1'); txt('HOY', x + 25, 115, '#c0392b', 'center', 8, null);
+      glass(x + 46, 100, w - 56, 24, '#34495e');
+      break;
+    }
+    case 'gaumont': { // cine tradicional: cartel vertical y marquesina con funciones
+      rect(x + w - 22, 34, 14, 40, '#8e1b1b'); rect(x + w - 21, 35, 12, 38, '#b03a2e');
+      'CINE'.split('').forEach((ch, i) => txt(ch, x + w - 15, 37 + i * 9, (i + (f >> 4)) % 4 === 0 ? '#ffffff' : '#f6c90e', 'center', 8, null));
+      rect(x + 4, 76, w - 8, 16, '#1a1a1a'); txt('GAUMONT', x + w / 2, 81, '#f6c90e', 'center', 8, null);
+      for (let i = 0; i < (w - 8) / 5; i++) rect(x + 5 + i * 5, 77, 2, 1, ((i + (f >> 3)) % 2) ? '#fff176' : '#5f4b00');
+      for (let i = 0; i < 3; i++) { const px = x + 10 + i * 22; rect(px, 96, 16, 22, '#f4ecd8'); rect(px + 2, 98, 12, 12, ['#2980b9', '#8e44ad', '#16a085'][i]); rect(px + 3, 112, 10, 1, '#2d3436'); rect(px + 3, 114, 7, 1, '#2d3436'); }
+      door(x + w - 30, '#4a235a');
+      break;
+    }
+    case 'libreria': // librerías de la calle Corrientes
+      signBoard(x + 6, 78, w - 12, 10, '#f4ecd8', '#2c3e50', 'LIBROS');
+      glass(x + 8, 92, w - 38, 32, '#5d4037');
+      for (let j = 0; j < 3; j++) for (let i = 0; i < (w - 44) / 4; i++) rect(x + 11 + i * 4, 95 + j * 10, 3, 8, ['#c0392b', '#2980b9', '#f1c40f', '#27ae60', '#8e44ad'][(i * 3 + j) % 5]);
+      door(x + w - 26, '#3e2723');
+      break;
+  }
+}
+
+// la avenida 9 de Julio: el Obelisco y el bulevar con árboles (tramo abierto del recorrido en moto)
+function drawNueveDeJulio(level, camX, f) {
+  const o = level.obelisco;
+  if (o && camX > o.from && camX < o.to) {
+    const sx = Math.round(W / 2 + (o.x - camX - W / 2) * 0.35);
+    if (sx > -40 && sx < W + 40) {
+      rect(sx - 26, GY - 6, 52, 6, '#7f8c8d'); rect(sx - 22, GY - 9, 44, 3, '#95a5a6');
+      drawObelisco(sx, GY - 9, 112);
+    }
+  }
+  for (const fc of level.facades) {
+    if (!fc.open) continue;
+    const x = Math.round(fc.x - camX);
+    if (x > W + 10 || x + fc.w < -10) continue;
+    // bulevar: pasto, árboles (jacarandás y tipas) y una cartelera de calle
+    rect(x, GY - 6, fc.w, 6, '#5d8a3a'); rect(x, GY - 6, fc.w, 1, '#7fb04d');
+    for (let i = 0; i < fc.w; i += 48) {
+      const tx = x + 16 + i, morado = ((fc.x + i) / 48) % 3 === 0;
+      rect(tx - 2, GY - 34, 4, 28, '#6d4c41');
+      ctx.fillStyle = OUTLINE; ctx.beginPath(); ctx.arc(tx, GY - 42, 17, 0, 7); ctx.fill();
+      ctx.fillStyle = morado ? '#9b6fc7' : '#3d8b3d'; ctx.beginPath(); ctx.arc(tx, GY - 42, 16, 0, 7); ctx.fill();
+      ctx.fillStyle = morado ? '#b48ad9' : '#56a556'; ctx.beginPath(); ctx.arc(tx - 5, GY - 47, 7, 0, 7); ctx.fill();
+    }
+    if (fc.cartel) {
+      rect(x + fc.w / 2 - 1, GY - 46, 2, 46, '#2d3436');
+      rect(x + fc.w / 2 - 38, GY - 58, 76, 13, '#111111'); rect(x + fc.w / 2 - 37, GY - 57, 74, 11, '#1a1a1a');
+      txt(fc.cartel, x + fc.w / 2, GY - 55, '#ffffff', 'center', 8, null);
+    }
   }
 }
 
@@ -271,11 +350,17 @@ function drawMotoAgente(sx, sy, facing, f, look, o = {}) {
 function drawAvenida(level, camX, f) {
   drawSky(level.sky || SKY_DAY);
   drawSkyline(camX);
-  for (const fc of level.facades) {
-    // las fachadas se repiten a lo largo de todo el recorrido
-    const span = level.facadeSpan;
-    const k = Math.floor((camX - fc.x) / span);
-    for (const m of [k, k + 1]) drawFacade(Object.assign({}, fc, { x: fc.x + m * span }), camX, f);
+  if (level.facadeSpan) {
+    for (const fc of level.facades) {
+      // las fachadas se repiten a lo largo de todo el recorrido
+      const span = level.facadeSpan;
+      const k = Math.floor((camX - fc.x) / span);
+      for (const m of [k, k + 1]) drawFacade(Object.assign({}, fc, { x: fc.x + m * span }), camX, f);
+    }
+  } else {
+    // recorrido armado por tramos (barrio, Corrientes, 9 de Julio, Av. de Mayo)
+    drawNueveDeJulio(level, camX, f);
+    for (const fc of level.facades) if (fc.x - camX < W + 4 && fc.x + fc.w - camX > -4) drawFacade(fc, camX, f);
   }
   rect(0, GY, W, 12, '#c9b8a6'); ctx.fillStyle = '#b3a291';
   const off = Math.floor(camX) % 20; for (let x = -off; x < W; x += 20) ctx.fillRect(x, GY, 1, 12);

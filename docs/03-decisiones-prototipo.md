@@ -19,7 +19,7 @@ todas se cambian fácilmente en `js/config.js` o en la definición del nivel.
 
 | Pregunta | Respuesta |
 |---|---|
-| Maradona | Desde el Nivel 3, se puede volver a invocar. |
+| Maradona | Desde el Nivel 3, se puede volver a invocar (después del boceto: también lo invoca Juancho, ver abajo). |
 | Marca de la gaseosa | Genérica: "Cola" (lata roja). |
 | "La Mano de Dios" | Queda ese nombre. |
 | Tránsito tira conos | Sí. |
@@ -53,6 +53,20 @@ todas se cambian fácilmente en `js/config.js` o en la definición del nivel.
 | Jefe final | **El Peluca**. Fase 1 "El discurso" (micrófono, cápsulas, "¡AFUERA!" con onda, lluvia de billetes). Al vaciar la primera barra se transforma: fase 2 "Motosierra" (embestidas, ataque giratorio, doble onda "¡AJUSTE!"). Dos barras de vida. |
 | Final | Liberan a Chipi de la jaula, vuelven caminando al barrio y la última imagen es El Salón del Sir con los tres. FIN. |
 
+## Cambios después de revisar el boceto (diciembre 2026)
+
+| Pedido | Cómo quedó |
+|---|---|
+| Maradona | Lo puede invocar **Juancho** (y también Mariano, como antes) con la barra solidaria llena: abajo, arriba + ARMA. Durante la secuencia Diego queda **solo en pantalla** (los muchachos no se ven), dice «Muchachos, tranquilo que yo la ayudo con estos botones» y patea muchas pelotas: una a cada enemigo en pantalla (mínimo 5) y 8 más de festejo. Nunca daña a vecinos, jubilados ni manifestantes. A los jefes les saca una parte de la vida. |
+| Especiales futboleras | **Camiseta**: Mariano se pone la de **Boca** y Juancho la de **San Lorenzo**. Dura **5 segundos**: el doble de fuerza, cada golpe derriba, corren más rápido, reciben la mitad del daño y no los frenan los golpes. Se activa con **ARMA + SALTO juntos**. Sin límite de usos: se vuelve a cargar. |
+| Umbral de la camiseta (a definir) | **3.500 puntos** (los puntos salen de pegar y de derrotar enemigos: más o menos 6 enemigos). Se ajusta en `CONFIG.CAMISETA_PUNTOS`. |
+| Maradona y camiseta | Quedan como **poderes separados**: la camiseta se carga con puntos y Diego con la barra solidaria. La "lluvia de puchos" y el "pelotazo" siguen como estaban. |
+| Moto: recorrido | Un tercio más largo. Más participación: autos que ponen el guiño y se cambian a tu carril, embotellamientos con un solo carril libre, **barreras de conos** en todos los carriles (hay que saltar), mucho más tránsito en la 9 de Julio. |
+| Escupitajos | En la moto, **ARMA escupe** (PIÑA/PATADA siguen pegando). Escupen los dos (con 2 jugadores, cada uno el suyo; con 1, se alternan; para atrás escupe Mariano, que se da vuelta). Deja fuera de juego a los agentes de tránsito a pie y en moto y a los conos que tiran; al patrullero le hace daño uno de cada dos. Se ve la animación y el globo con «¡Tomá, no me vas a agarrar más, voy a ir a buscar a mi perro!» (la frase aparece cada 10 segundos para no tapar la pantalla). |
+| Centro porteño | El recorrido en moto pasa por **Av. Corrientes** (Gran Rex, pizzería Güerrín, librerías, teatros), la **9 de Julio** con el **Obelisco** y el bulevar con árboles, y **Av. Rivadavia** con el **cine Gaumont**, bancos y casas de cambio. Cada tramo se anuncia con un cartel. |
+| Música | Tango original llevado al beat (Re menor, síncopa 3-3-2 y marcato de bandoneón) como base en los niveles 1, 3 y 4 y en la moto. Cuando entra una oleada de enemigos (o te persiguen los agentes en moto) cambia a **rock** en Mi menor, más rápido; cuando se termina el peligro vuelve el tango donde había quedado. Los jefes mantienen su música. |
+| Café | **El cafetero** (termo rojo y vasitos) aparece cada 40 a 60 segundos en los niveles 1, 3 y 4, se queda un rato y le convida un café a cada jugador que se le acerca: **+35 de vida, igual que la lata de Cola**. No aparece durante los jefes y nunca se lo puede atacar. En la moto hay cafés en la calle. Se ajusta en `CONFIG.CAFE_CURA` y `CONFIG.CAFE_CADA`. |
+
 ## Controles
 
 | Acción | Jugador 1 | Jugador 2 | Joystick |
@@ -69,6 +83,8 @@ todas se cambian fácilmente en `js/config.js` o en la definición del nivel.
 - **Ataque fuerte:** adelante + Arma.
 - **Ataque aéreo:** salto + cualquier ataque.
 - **Especial:** abajo, adelante + Arma (gasta 1 carga).
-- **Maradona (sólo Mariano, barra de solidaridad llena):** abajo, arriba + Arma.
+- **Camiseta (cargada):** Arma + Salto juntos.
+- **Maradona (Juancho o Mariano, barra de solidaridad llena):** abajo, arriba + Arma.
+- **Moto:** Piña/Patada pegan, Arma escupe.
 - **Levantar objeto:** Piña cerca de una caja, botella, tacho o del carro del cartonero.
 - **M:** sonido on/off.

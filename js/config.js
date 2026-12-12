@@ -22,7 +22,17 @@ const CONFIG = {
   CARGAS_MAX: 3,
   CARGAS_INICIALES: 1,
 
-  MULT_VIDA_2J: 1.35,          // con 2 jugadores los enemigos aguantan más
+  // Camiseta (Mariano: Boca · Juancho: San Lorenzo): se carga sumando puntos y derrotando enemigos.
+  // Se activa con ARMA + SALTO juntos y dura 5 segundos (300 cuadros). Sin límite de usos.
+  CAMISETA_PUNTOS: 3500,       // puntos para cargarla (≈ 6 enemigos)
+  CAMISETA_DURACION: 300,
+  CAMISETA_DANIO: 2,           // multiplica el daño de los golpes mientras dura
+
+  // Café: el cafetero pasa cada tanto por los niveles 1, 3 y 4 y convida un café
+  CAFE_CURA: 35,               // igual que la lata de Cola
+  CAFE_CADA: 2400,             // cuadros entre visitas (40 s) + hasta 20 s al azar
+
+  MULT_VIDA_2J: 1.35,         // con 2 jugadores los enemigos aguantan más
   ENEMIGOS_1J: 0.65,           // con 1 jugador cada oleada trae ~65% de los enemigos (mínimo 2)
   DIFICULTAD_POR_NIVEL: 0.15,  // +15% de vida de los enemigos en cada nivel
   OBJETOS_DEL_CARRO: 3,        // objetos que da el carro del cartonero después de ayudarlo
@@ -70,6 +80,7 @@ function newCampaign(mode, p1Char) {
     codigo: [null, null, null, null],
     pistas: [],
     score: [0, 0],
+    camiseta: [0, 0],       // carga de la camiseta de cada jugador
     continues: CONFIG.CONTINUES,
     level: 1,
   };

@@ -77,7 +77,10 @@ function devBoot() {
   else if (/^nivel[234]$|^jefefinal$/.test(d)) {
     const q = new URLSearchParams(location.hash.slice(1)), n = d === 'jefefinal' ? 5 : +d.slice(5);
     Campaign.codigo = [1, 9, 8, 6].map((v, i) => (i < n - 1 ? v : null));
-    if (n === 2) { Game.set(new MotoScene()); if (q.get('x')) Game.scene.camX = +q.get('x'); }
+    if (n === 2) {
+      const s = new MotoScene(); Game.set(s);
+      if (q.get('x')) { s.camX = +q.get('x'); s.toasts = []; s.banners = []; for (const t of MOTO_TRAMOS) if (t.from < s.camX) s.tramosVistos.add(t); }
+    }
     else {
       const L = { 3: LEVEL3, 4: LEVEL4, 5: LEVEL_FINAL }[n];
       Game.set(new PlayScene(L)); G.toasts = []; G.toastCur = null;
@@ -87,6 +90,10 @@ function devBoot() {
     run(+(q.get('run') || 200));
     if (q.get('fase') === '2' && G.boss) { G.boss.takeHit(99999, 1, true, null); run(+(q.get('run2') || 260)); }
   }
+  // agregados: #demo=camiseta | cafe | escupir
+  else if (d === 'camiseta') { play(1180, 3); run(120); G.entities = G.entities.filter((e) => !(e instanceof Colectivo)); G.toastCur = null; G.toasts = []; G.players.forEach((p) => { p.camiseta = CONFIG.CAMISETA_PUNTOS; p.tryCamiseta(); }); run(40); }
+  else if (d === 'cafe') { play(1180, 4); G.waveOn = true; G.spawnQ = []; G.cafeT = 1; run(+(new URLSearchParams(location.hash.slice(1)).get('run') || 160)); }
+  else if (d === 'escupir') { Game.set(new MotoScene()); Game.scene.toasts = []; run(120); Game.scene.spit(0); run(10); }
   else if (d === 'teclado') { Campaign.codigo = [1, 9, 8, 6]; Game.set(new KeypadScene()); run(+(new URLSearchParams(location.hash.slice(1)).get('run') || 230)); }
   else if (d === 'fin') { Game.set(new EndScene()); run(260); }
   else if (d === 'retratos') Game.set({ update() {}, draw() {

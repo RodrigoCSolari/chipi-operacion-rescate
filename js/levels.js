@@ -64,7 +64,7 @@ const LEVEL1 = (() => {
     length,
     yMin: 132,
     yMax: 216,
-    music: 'barrio',
+    music: 'tango', tango: true, // tango de base; rock cuando aparecen enemigos
     facades,
     props,
     breakables,

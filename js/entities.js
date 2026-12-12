@@ -114,10 +114,12 @@ class Fighter {
       if (Math.abs((t.z || 0) - this.z) > 26) continue;
       this.hitIds.add(t);
       const dir = m.both ? (sign(dxr) || this.facing) : this.facing;
-      t.takeHit(m.dmg, dir, !!m.knock, this);
-      G.spark(t.x - dir * 4, t.y, (t.z || 0) + (t.hitH || 28) * 0.8 * (t.scale || 1), m.knock);
-      G.hitstop = m.knock ? 5 : 3;
-      Sound.sfx(m.knock ? 'bighit' : 'hit');
+      // con la camiseta puesta: el doble de fuerza y cada golpe derriba
+      const pw = this.camisetaT > 0, dmg = pw ? m.dmg * CONFIG.CAMISETA_DANIO : m.dmg, knock = pw || !!m.knock;
+      t.takeHit(dmg, dir, knock, this);
+      G.spark(t.x - dir * 4, t.y, (t.z || 0) + (t.hitH || 28) * 0.8 * (t.scale || 1), knock);
+      G.hitstop = knock ? 5 : 3;
+      Sound.sfx(knock ? 'bighit' : 'hit');
       if (this.isPlayer) this.score += Math.round(m.dmg * 10);
     }
   }
@@ -165,8 +167,44 @@ class Player extends Fighter {
     this.carry = null; this.out = false; this.w = 10;
     this.tool = char === 'juancho' ? 'tijeras' : 'maquina';
     this.moves = MOVES[char];
+    // camiseta: medidor (puntos) y tiempo que le queda puesta
+    this.camiseta = (Campaign.camiseta && Campaign.camiseta[idx]) || 0; this.camisetaT = 0; this.lastScore = this.score;
   }
   canBeHit() { return !this.out && this.inv <= 0 && !['down', 'getup', 'fall', 'dead', 'summon'].includes(this.state); }
+  camisetaLista() { return this.camisetaT <= 0 && this.camiseta >= CONFIG.CAMISETA_PUNTOS; }
+  tryCamiseta() {
+    if (!this.camisetaLista()) return false;
+    this.camiseta = 0; this.camisetaT = CONFIG.CAMISETA_DURACION; this.inv = Math.max(this.inv, 20);
+    this.look = CAMISETAS[this.char].look;
+    Sound.sfx('hinchada');
+    G.banner(CAMISETAS[this.char].grito, null, 90, CAMISETAS[this.char].col);
+    G.popText(this.x, this.y, CAMISETAS[this.char].nombre, '#ffffff');
+    for (let i = 0; i < 14; i++) G.parts.push({ k: 'star', x: this.x + rand(-14, 14), y: this.y, z: rand(0, 60), vx: rand(-0.6, 0.6), vz: rand(0.3, 1.2), t: 0, life: 40 });
+    return true;
+  }
+  takeHit(dmg, dir, knock, src) {
+    // con la camiseta puesta aguanta los golpes: la mitad del daño y no lo frenan
+    if (this.camisetaT > 0) {
+      dmg = Math.ceil(dmg / 2);
+      if (this.hp - dmg > 0) { this.hp -= dmg; this.flash = 6; Sound.sfx('hurt'); return; }
+    }
+    super.takeHit(dmg, dir, knock, src);
+  }
+  updateCamiseta() {
+    const gained = this.score - this.lastScore; this.lastScore = this.score;
+    if (this.camisetaT > 0) {
+      if (--this.camisetaT === 0) { this.look = LOOKS[this.char]; G.popText(this.x, this.y, 'FIN DE LA CAMISETA', '#bbbbbb'); }
+      else if (G.f % 5 === 0) G.parts.push({ k: 'star', x: this.x + rand(-10, 10), y: this.y, z: rand(10, 50), vx: 0, vz: 0.6, t: 0, life: 20 });
+      return;
+    }
+    if (gained > 0 && this.camiseta < CONFIG.CAMISETA_PUNTOS) {
+      this.camiseta = Math.min(CONFIG.CAMISETA_PUNTOS, this.camiseta + gained);
+      if (this.camiseta >= CONFIG.CAMISETA_PUNTOS) {
+        Sound.sfx('charge'); G.popText(this.x, this.y, '¡CAMISETA LISTA!', CAMISETAS[this.char].col);
+        G.toastOnce('camiseta-' + this.char, '¡CAMISETA LISTA! ' + this.name + ': apretá ARMA + SALTO juntos y durante 5 segundos juega con la camiseta de ' + CAMISETAS[this.char].club + ': pega el doble y aguanta más.', 'pista');
+      }
+    }
+  }
   mx() { const h = this.pad.held; return (h.right ? 1 : 0) - (h.left ? 1 : 0); }
   my() { const h = this.pad.held; return (h.down ? 1 : 0) - (h.up ? 1 : 0); }
   isObj() { return this.carry && this.carry !== 'plato'; }
@@ -178,9 +216,13 @@ class Player extends Fighter {
     if (this.flash > 0) this.flash--;
     if (this.chainT > 0) this.chainT--; else this.chain = [];
     const p = this.pad, mx = this.mx(), my = this.my();
+    this.updateCamiseta();
+    // ARMA + SALTO juntos: ponerse la camiseta (si está cargada)
+    const combo = (p.pressed('weapon') && p.held.jump) || (p.pressed('jump') && p.held.weapon);
     switch (this.state) {
       case 'idle': case 'walk': {
-        const sp = this.isObj() ? 1.2 : 1.6;
+        if (combo && this.tryCamiseta()) break;
+        const sp = (this.isObj() ? 1.2 : 1.6) * (this.camisetaT > 0 ? 1.35 : 1);
         this.vx = mx * sp; this.vy = my * 1.1;
         if (mx) this.facing = mx;
         this.state = (mx || my) ? 'walk' : 'idle';
@@ -193,7 +235,8 @@ class Player extends Fighter {
         break;
       }
       case 'jump':
-        if (!this.airMove && (p.pressed('punch') || p.pressed('kick') || p.pressed('weapon'))) { this.airMove = MOVES.jumpkick; this.hitIds.clear(); Sound.sfx('swing'); }
+        if (combo && this.t < 10 && !this.airMove && this.tryCamiseta()) break;
+        if (!this.airMove &&(p.pressed('punch') || p.pressed('kick') || p.pressed('weapon'))) { this.airMove = MOVES.jumpkick; this.hitIds.clear(); Sound.sfx('swing'); }
         if (this.airMove) this.doHits(this.airMove);
         break;
       case 'land': this.vx = 0; this.vy = 0; if (this.t > 4) this.setState('idle'); break;
@@ -240,7 +283,7 @@ class Player extends Fighter {
   }
   onWeapon(mx) {
     const p = this.pad;
-    if (this.char === 'mariano' && G.canMaradona() && p.matchSeq(['down', 'up'], this.facing, 30)) { p.hist.length = 0; G.startMaradona(this); return; }
+    if (G.canMaradona() && p.matchSeq(['down', 'up'], this.facing, 30)) { p.hist.length = 0; G.startMaradona(this); return; }
     if (p.matchSeq(['down', 'fwd'], this.facing, 26)) {
       p.hist.length = 0;
       if (this.charges > 0) { this.charges--; this.startMove(this.moves.special); return; }
@@ -318,9 +361,15 @@ class Player extends Fighter {
     return 'idle';
   }
   draw(camX) {
-    if (this.out) return;
-    if (this.inv > 0 && this.state !== 'summon' && (G.f >> 1) % 2 === 0) return;
+    if (this.out || this.state === 'summon') return; // mientras está Diego, la pantalla es toda de él
+    if (this.inv > 0 && (G.f >> 1) % 2 === 0) return;
     const sx = this.x - camX, sy = this.y - this.z;
+    if (this.camisetaT > 0 && (this.camisetaT > 60 || (G.f >> 2) % 2)) {
+      // aura con los colores del club
+      const c = CAMISETAS[this.char];
+      ctx.fillStyle = (G.f >> 2) % 2 ? c.aura1 : c.aura2;
+      ctx.beginPath(); ctx.ellipse(sx, sy - 30, 16, 36, 0, 0, 7); ctx.fill();
+    }
     let pose = this.pose(), facing = this.facing;
     if (pose === 'spin') { pose = 'kick'; if ((this.t >> 2) % 2) facing = -facing; }
     let tool = this.tool;
@@ -538,6 +587,9 @@ class Item {
       case 'coca':
         p.hp = Math.min(p.maxHp, p.hp + CONFIG.COCA_CURA); p.score += 100;
         Sound.sfx('coca'); G.popText(this.x, this.y, '+VIDA', '#ff6b6b'); return true;
+      case 'cafe':
+        p.hp = Math.min(p.maxHp, p.hp + CONFIG.CAFE_CURA); p.score += 100;
+        Sound.sfx('cafe'); G.popText(this.x, this.y, '+CAFÉ', '#e0b080'); return true;
       case 'plato':
         if (p.carry) return false;
         p.carry = 'plato'; Sound.sfx('pickup');
@@ -692,45 +744,58 @@ class Colectivo {
   }
 }
 
-// ---------- Diego: baja del cielo y patea cinco pelotas ----------
+// ---------- Diego: baja del cielo y llena la pantalla de pelotas ----------
+// Patea una pelota a cada enemigo que está en pantalla (mínimo 5 pelotas, repartidas) y
+// después una ráfaga de pelotas extra. Nunca le pega a vecinos, jubilados ni manifestantes:
+// las pelotas de Diego sólo buscan enemigos.
+const DIEGO_FRASE = 'MUCHACHOS, TRANQUILO QUE YO LA AYUDO CON ESTOS BOTONES';
 class DiegoActor {
   constructor(x, y, facing, owner) {
     this.x = x; this.y = y; this.z = 0; this.facing = facing; this.owner = owner; this.t = 0; this.kicks = 0; this.kickPose = 0;
     this.dead = false; this.shadow = true;
-    const all = G.enemiesList().filter((e) => e.state !== 'dead')
+    const all = G.enemiesList().filter((e) => e.state !== 'dead' && e.x > G.camX - 10 && e.x < G.camX + W + 10)
       .sort((a, b) => (Math.abs(a.x - x) + Math.abs(a.y - y)) - (Math.abs(b.x - x) + Math.abs(b.y - y)));
     this.targets = [];
-    for (let i = 0; i < 5; i++) this.targets.push(all.length ? all[i % all.length] : null);
+    const n = Math.max(5, all.length);
+    for (let i = 0; i < n; i++) this.targets.push(all.length ? all[i % all.length] : null);
+    this.total = n + 8; // + pelotas extra para el show
   }
   update() {
     this.t++;
     if (this.kickPose > 0) this.kickPose--;
-    if (this.t % 10 === 5 && this.kicks < 5) {
-      const tgt = this.targets[this.kicks];
+    if (this.t % 6 === 3 && this.kicks < this.total) {
+      const tgt = this.targets[this.kicks] || null;
       if (tgt) this.facing = sign(tgt.x - this.x) || this.facing;
-      const pr = new Projectile(this.x + this.facing * 10, this.y, 6, this.facing * 5, 0, 'diego', 'player', 999, this.owner);
+      else this.facing = this.kicks % 2 ? 1 : -1;
+      const pr = new Projectile(this.x + this.facing * 10, tgt ? this.y : clamp(this.y + rand(-24, 24), G.level.yMin, G.level.yMax), tgt ? 6 : rand(8, 40), this.facing * 5.5, 0, 'diego', 'player', 999, this.owner);
       pr.target = tgt; pr.knock = true; pr.pierce = 1;
-      G.add(pr); this.kicks++; this.kickPose = 6; Sound.sfx('ball');
+      G.add(pr); this.kicks++; this.kickPose = 4; Sound.sfx('ball');
     }
-    if (this.t > 75) this.z += 2.5;
-    if (this.z > 220) this.dead = true;
+    const fin = this.total * 6 + 30;
+    if (this.t > fin) this.z += 2.5;
+    if (this.z > 220) {
+      this.dead = true;
+      // vuelven los muchachos
+      for (const p of G.activePlayers()) if (p.state === 'summon') { p.setState('idle'); p.inv = 60; }
+    }
   }
   draw(camX) {
     const sx = this.x - camX, sy = this.y - this.z;
     ctx.fillStyle = 'rgba(255,240,170,0.25)'; ctx.fillRect(Math.round(sx) - 14, 0, 28, sy);
     ctx.fillStyle = 'rgba(255,220,90,0.35)'; ctx.beginPath(); ctx.arc(sx, sy - 32, 36, 0, 7); ctx.fill();
-    drawPerson(sx, sy, this.facing, LOOKS.diego, this.kickPose > 0 ? 'kick' : this.t > 75 ? 'cheer' : 'idle', G.f);
-    if (this.t > 75 && this.t < 140) G.bubbles.push({ x: sx, y: sy - PERSON_H - 6, text: '¡VAMOS, MUCHACHOS!', col: '#1e3799' });
+    drawPerson(sx, sy, this.facing, LOOKS.diego, this.kickPose > 0 ? 'kick' : this.z > 0 ? 'cheer' : 'idle', G.f);
+    if (this.z > 0 && this.z < 140) G.bubbles.push({ x: sx, y: sy - PERSON_H - 6, text: '¡VAMOS, MUCHACHOS!', col: '#1e3799' });
   }
 }
 
 // ---------- Evento: invocación de Maradona (congela la acción) ----------
+// Lo invoca Juancho o Mariano (barra solidaria llena). Mientras dura, Diego queda solo en pantalla.
 class MaradonaEvent {
   constructor(m) {
     this.m = m; this.t = 0; this.done = false; this.facing = m.facing;
-    m.setState('summon'); m.vx = m.vy = 0;
+    for (const p of G.activePlayers()) { p.setState('summon'); p.vx = p.vy = 0; p.z = 0; p.vz = 0; }
     Campaign.solidaridad = 0;
-    this.dx = clamp(m.x + m.facing * 40, G.camX + 30, G.camX + W - 30);
+    this.dx = clamp(m.x + m.facing * 30, G.camX + 40, G.camX + W - 40);
     this.dy = clamp(m.y - 3, G.level.yMin, G.level.yMax);
     this.dz = 170;
     Music.play('maradona', G.level.music);
@@ -738,29 +803,29 @@ class MaradonaEvent {
   }
   update() {
     this.t++;
-    if (this.t > 40 && this.t <= 100) this.dz = Math.max(0, 170 - (this.t - 40) * 2.9);
-    if (this.t > 30 && this.t % 3 === 0) G.parts.push({ k: 'star', x: this.dx + rand(-16, 16), y: this.dy, z: rand(0, 160), vx: 0, vz: -0.5, t: 0, life: 30 });
-    if (this.t >= 150) {
-      this.done = true; this.m.setState('idle'); this.m.inv = 30;
+    if (this.t > 30 && this.t <= 90) this.dz = Math.max(0, 170 - (this.t - 30) * 2.9);
+    if (this.t > 20 && this.t % 3 === 0) G.parts.push({ k: 'star', x: this.dx + rand(-16, 16), y: this.dy, z: rand(0, 160), vx: 0, vz: -0.5, t: 0, life: 30 });
+    if (this.t >= 260) {
+      this.done = true;
       G.add(new DiegoActor(this.dx, this.dy, this.facing, this.m));
     }
   }
   draw(camX) {
-    const a = Math.min(0.6, (this.t / 40) * 0.6);
+    const a = Math.min(0.6, (this.t / 30) * 0.6);
     ctx.fillStyle = `rgba(10,10,40,${a})`; ctx.fillRect(0, 0, W, H);
-    this.m.draw(camX);
-    if (this.t < 70) G.bubbles.push({ x: this.m.x - camX, y: this.m.y - PERSON_H - 8, text: '¡DIEGO, AYUDANOS!', col: '#1e3799' });
     const bx = this.dx - camX;
-    if (this.t > 30) {
+    if (this.t > 20) {
       ctx.fillStyle = 'rgba(255,250,200,0.35)'; ctx.fillRect(Math.round(bx) - 16, 0, 32, this.dy);
       ctx.fillStyle = 'rgba(255,255,255,0.4)'; ctx.fillRect(Math.round(bx) - 6, 0, 12, this.dy);
     }
-    if (this.t > 40) {
+    if (this.t > 30) {
       const sy = this.dy - this.dz;
       ctx.fillStyle = 'rgba(255,220,90,0.4)'; ctx.beginPath(); ctx.arc(bx, sy - 32, 38, 0, 7); ctx.fill();
-      drawPerson(bx, sy, this.facing, LOOKS.diego, this.dz > 0 ? 'cheer' : 'idle', G.f);
+      drawPerson(bx, sy, this.facing, LOOKS.diego, this.dz > 0 ? 'cheer' : this.t > 200 ? 'kick' : 'idle', G.f);
+      // la frase de entrada, apenas toca el piso
+      if (this.dz === 0 && this.t < 200) G.bubbles.push({ x: bx, y: sy - PERSON_H - 6, text: DIEGO_FRASE, col: '#1e3799' });
     }
-    if (this.t > 95) {
+    if (this.t > 200) {
       for (let i = 0; i < 9; i++) rect(0, 64 + i * 4, W, 4, i % 2 ? '#ffffff' : '#75aadb');
       rect(0, 62, W, 2, '#f6c90e'); rect(0, 100, W, 2, '#f6c90e');
       txt('¡LA MANO DE DIOS!', W / 2, 74, '#f6c90e', 'center', 16, '#1e3799');

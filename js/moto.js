@@ -2,30 +2,62 @@
 // =============================================================
 //  NIVEL 2 — LA PERSECUCIÓN: Juancho maneja la moto y Mariano va atrás.
 //  El jugador 1 maneja (arriba/abajo cambia de carril, izq/der frena y acelera,
-//  SALTO salta pozos y conos) y cualquier botón de ataque pega desde la moto.
-//  En 2 jugadores, el jugador 2 también pega.
-//  Obstáculos: autos, colectivos, pozos, conos, agentes de tránsito (a pie y en moto).
+//  SALTO salta pozos y conos). PIÑA/PATADA pegan desde la moto y ARMA escupe.
+//  En 2 jugadores, el jugador 2 también pega y escupe.
+//  Recorrido: avenida del barrio, Av. Corrientes, 9 de Julio (Obelisco) y Rivadavia.
+//  Obstáculos: autos (algunos cambian de carril), embotellamientos, colectivos, pozos,
+//  barreras de conos (hay que saltar), agentes de tránsito (a pie y en moto).
 //  Pistas: el collar y el huesito de Chipi. Jefe: el patrullero.
 // =============================================================
 
-const AVENIDA_FACHADAS = (() => {
-  const seq = [
+// El recorrido, por tramos: la avenida del barrio, Corrientes (teatros, librerías, Güerrín),
+// la 9 de Julio con el Obelisco y Rivadavia (el cine Gaumont) rumbo al centro.
+const MOTO_TRAMOS = [
+  { from: 0, to: 6400, seq: [
     { type: 'edificio', w: 96, top: 10, wall: '#c2a68a' }, { type: 'cafe', w: 128, top: 22, wall: '#a3826c' },
     { type: 'kiosco', w: 88, top: 40, wall: '#e6d3b3' }, { type: 'edificio', w: 96, top: 4, wall: '#b0a18f' },
     { type: 'pizzeria', w: 112, top: 26, wall: '#cfa77c' }, { type: 'farmacia', w: 96, top: 30, wall: '#e3dccf' },
     { type: 'edificio', w: 96, top: 14, wall: '#d4c4b0' }, { type: 'financiera', w: 104, top: 16, wall: '#7f8c8d' },
-    { type: 'teatro', w: 120, top: 18, wall: '#c9a27e' }, { type: 'almacen', w: 112, top: 36, wall: '#e0cda9' },
-    { type: 'edificio', w: 96, top: 8, wall: '#bca58c' }, { type: 'persiana', w: 96, top: 36, wall: '#c9a27e' },
-  ];
-  let x = 0;
-  return seq.map((s) => { const o = Object.assign({}, s, { x }); x += s.w; return o; });
-})();
+    { type: 'almacen', w: 112, top: 36, wall: '#e0cda9' }, { type: 'edificio', w: 96, top: 8, wall: '#bca58c' },
+    { type: 'persiana', w: 96, top: 36, wall: '#c9a27e' }, { type: 'verduleria', w: 104, top: 34, wall: '#e3c9a3' },
+  ] },
+  { from: 6400, to: 12400, nombre: 'AV. CORRIENTES', sub: 'TEATROS, LIBRERÍAS Y PIZZA', seq: [
+    { type: 'granrex', w: 150, top: 8, wall: '#e8e4da', sinBalcon: true }, { type: 'edificio', w: 96, top: 6, wall: '#bfae98' },
+    { type: 'guerrin', w: 132, top: 22, wall: '#d9b38c' }, { type: 'libreria', w: 100, top: 18, wall: '#c9b79c' },
+    { type: 'teatro', w: 120, top: 14, wall: '#c9a27e' }, { type: 'cafe', w: 120, top: 20, wall: '#a3826c' },
+    { type: 'edificio', w: 96, top: 2, wall: '#b0a18f' }, { type: 'libreria', w: 96, top: 26, wall: '#d8c3a5' },
+    { type: 'teatro', w: 128, top: 10, wall: '#b98f6d' }, { type: 'pizzeria', w: 112, top: 24, wall: '#cfa77c' },
+  ] },
+  { from: 12400, to: 15400, nombre: 'AV. 9 DE JULIO', sub: 'Y EL OBELISCO', open: true },
+  { from: 15400, to: 20400, nombre: 'AV. RIVADAVIA', sub: 'RUMBO AL CENTRO', seq: [
+    { type: 'gaumont', w: 128, top: 12, wall: '#c9b79c', sinBalcon: true }, { type: 'edificio', w: 96, top: 4, wall: '#bca58c' },
+    { type: 'banco', w: 112, top: 10, wall: '#d6cbb8' }, { type: 'cambio', w: 96, top: 26, wall: '#b8b0a0' },
+    { type: 'cafe', w: 128, top: 18, wall: '#a3826c' }, { type: 'diario', w: 88, top: 36, wall: '#d7c9b0' },
+    { type: 'ministerio', w: 136, top: 20, wall: '#d9d0bf' }, { type: 'edificio', w: 96, top: 8, wall: '#c2a68a' },
+  ] },
+];
+function armarRecorrido(tramos) {
+  const out = []; let x = 0;
+  for (const t of tramos) {
+    x = Math.max(x, t.from);
+    let i = 0;
+    while (x < t.to) {
+      if (t.open) { out.push({ type: 'abierto', open: true, x, w: 200, top: GY, cartel: i === 1 ? t.nombre : null }); x += 200; }
+      else { const s = t.seq[i % t.seq.length]; out.push(Object.assign({}, s, { x })); x += s.w; }
+      i++;
+    }
+  }
+  return out;
+}
 
 const LEVEL2 = {
-  num: 2, name: 'LA PERSECUCIÓN', music: 'moto', yMin: 146, yMax: 214,
-  length: 15000, facades: AVENIDA_FACHADAS, facadeSpan: AVENIDA_FACHADAS.reduce((a, f) => a + f.w, 0), props: [],
+  num: 2, name: 'LA PERSECUCIÓN', music: 'tango', yMin: 146, yMax: 214,
+  length: 20000, facades: armarRecorrido(MOTO_TRAMOS), props: [],
+  obelisco: { x: 13900, from: 12000, to: 15900 },
   drawBg(camX, f) { drawAvenida(LEVEL2, camX, f); },
 };
+const tramoEn = (x) => MOTO_TRAMOS.find((t) => x >= t.from && x < t.to) || MOTO_TRAMOS[MOTO_TRAMOS.length - 1];
+const FRASE_ESCUPITAJO = '¡TOMÁ, NO ME VAS A AGARRAR MÁS, VOY A IR A BUSCAR A MI PERRO!';
 
 class MotoScene {
   constructor() {
@@ -36,11 +68,16 @@ class MotoScene {
     this.lives = CONFIG.VIDAS; this.score = [Campaign.score[0] || 0, Campaign.score[1] || 0];
     this.objs = []; this.parts = []; this.banners = []; this.toasts = []; this.toastCur = null; this.bubbles = [];
     this.boss = null; this.done = false; this.doneT = 0; this.gameOver = false; this.continueT = 0; this.paused = false;
-    this.spawnX = 520; this.rng = mulberry(19); this.itemsPlan = { 3200: 'coca', 5200: 'collar', 7600: 'coca', 9800: 'hueso', 12400: 'coca' };
-    Music.play('moto');
+    this.spawnX = 520; this.rng = mulberry(19);
+    this.itemsPlan = { 3200: 'coca', 5400: 'collar', 7600: 'cafe', 9800: 'hueso', 12000: 'coca', 14400: 'cafe', 17000: 'coca', 18800: 'cafe' };
+    this.spits = []; this.spitAlt = 0; this.spitAnim = { t: 0 }; this.frase = { t: 0 }; this.fraseCd = 0; this.spitCd = [0, 0];
+    this.tramosVistos = new Set(); this.dangerT = 0;
+    Music.play('tango');
     this.banner('NIVEL 2', 'LA PERSECUCIÓN', 140);
     this.toast('MOTO: ARRIBA/ABAJO cambiás de carril · IZQ/DER frenás y acelerás · SALTO salta pozos y conos.');
-    this.toast(Campaign.mode === '2p' ? 'PIÑA, PATADA o ARMA: pegan desde la moto. ¡El jugador 2 también puede pegar!' : 'PIÑA, PATADA o ARMA: Mariano pega con la máquina desde la moto. ¡Buscá el collar y el huesito de Chipi!');
+    this.toast(Campaign.mode === '2p'
+      ? 'PIÑA o PATADA: pegan de cerca. ARMA: ¡ESCUPITAJO! Los dos pueden pegar y escupir a los que se acercan.'
+      : 'PIÑA o PATADA: pegan de cerca. ARMA: ¡ESCUPITAJO! a los que se acercan, adelante o atrás. ¡Buscá el collar y el huesito de Chipi!');
   }
   banner(a, b = null, life = 120, c = '#f6c90e') { this.banners.push({ a, b, t: 0, life, c }); }
   toast(text, icon = null) { this.toasts.push({ text, icon }); }
@@ -53,17 +90,31 @@ class MotoScene {
   // ---------- generación del recorrido ----------
   spawnNext() {
     const r = this.rng, x = this.spawnX, prog = x / this.level.length;
-    const lane = () => [158, 182, 206][Math.floor(r() * 3)] + Math.round((r() - 0.5) * 8);
+    const LANES = [158, 182, 206];
+    const lane = () => LANES[Math.floor(r() * 3)] + Math.round((r() - 0.5) * 8);
+    const autoCol = () => choose(['#c0392b', '#2980b9', '#7f8c8d', '#f1c40f', '#ecf0f1', '#16a085']);
+    const nueve = !!tramoEn(x).open; // en la 9 de Julio hay mucho más tránsito
     const k = r();
-    if (k < 0.30) this.add({ type: 'auto', x: x + 200, y: lane(), vx: this.speed * (0.45 + r() * 0.25), hw: 46, hh: 9, dmg: 14, msg: '¡CHOQUE!', color: choose(['#c0392b', '#2980b9', '#7f8c8d', '#f1c40f', '#ecf0f1', '#16a085']) });
-    else if (k < 0.42 && prog > 0.12) this.add({ type: 'bus', x: x + 260, y: choose([182, 206]), vx: this.speed * 0.4, hw: 84, hh: 10, dmg: 20, msg: '¡COLECTIVO!' });
+    if (prog > 0.15 && k < 0.06) {
+      // barrera de conos en los tres carriles: hay que SALTAR
+      for (const ly of [154, 168, 182, 196, 210]) this.add({ type: 'conos', x: x + (ly % 3), y: ly, vx: 0, hw: 12, hh: 8, dmg: 8, msg: '¡CONO!', ground: true, hp: 1, score: 50, barrera: true });
+      this.spawnX += 120;
+    } else if (prog > 0.25 && k < 0.14) {
+      // embotellamiento: autos lado a lado, queda un solo carril libre
+      const libre = Math.floor(r() * 3), vx = this.speed * (0.45 + r() * 0.15);
+      LANES.forEach((ly, i) => { if (i !== libre) this.add({ type: 'auto', x: x + 200 + Math.round(r() * 20), y: ly, vx, hw: 46, hh: 9, dmg: 14, msg: '¡CHOQUE!', color: autoCol() }); });
+      this.spawnX += 80;
+    } else if (k < (nueve ? 0.55 : 0.32)) {
+      // algunos autos cambian de carril (ponen el guiño antes)
+      this.add({ type: 'auto', x: x + 200, y: lane(), vx: this.speed * (0.45 + r() * 0.25), hw: 46, hh: 9, dmg: 14, msg: '¡CHOQUE!', color: autoCol(), cambia: prog > 0.08 && r() < 0.4 });
+    } else if (k < 0.42 && prog > 0.12) this.add({ type: 'bus', x: x + 260, y: choose([182, 206]), vx: this.speed * 0.4, hw: 84, hh: 10, dmg: 20, msg: '¡COLECTIVO!' });
     else if (k < 0.58) this.add({ type: 'pozo', x, y: lane(), vx: 0, hw: 14, hh: 6, dmg: 10, msg: '¡POZO!', ground: true });
     else if (k < 0.70) this.add({ type: 'conos', x, y: lane(), vx: 0, hw: 12, hh: 6, dmg: 8, msg: '¡CONO!', ground: true, hp: 1, score: 50 });
     else if (k < 0.85 && prog > 0.06) this.add({ type: 'agente', x, y: lane(), vx: 0, hw: 9, hh: 7, dmg: 12, msg: '¡MULTA!', hp: 1, score: 250, t: 0 });
     else if (prog > 0.2 && this.objs.filter((o) => o.type === 'motoAgente' && !o.dying).length < (Campaign.mode === '2p' ? 2 : 1)) this.add({ type: 'motoAgente', x: this.camX - 60, y: lane(), vx: this.speed + 1.2, hw: 20, hh: 8, dmg: 0, hp: 2, score: 400, t: 0, cool: 60 });
     else this.add({ type: 'pozo', x, y: lane(), vx: 0, hw: 14, hh: 6, dmg: 10, msg: '¡POZO!', ground: true });
     for (const at in this.itemsPlan) if (this.itemsPlan[at] && x >= +at) { this.add({ type: 'item', kind: this.itemsPlan[at], x: x + 120, y: lane(), vx: 0 }); this.itemsPlan[at] = null; }
-    this.spawnX += Math.round(260 - prog * 90 + r() * 110);
+    this.spawnX += Math.round((nueve ? 210 : 250) - prog * 90 + r() * 110);
   }
 
   update() {
@@ -86,12 +137,23 @@ class MotoScene {
       m.sx = clamp(m.sx + mx * 2, 40, 230);
       m.y = clamp(m.y + my * 1.7, this.level.yMin, this.level.yMax);
       if (p.pressed('jump') && m.z === 0) { m.vz = 4.4; Sound.sfx('jump'); }
-      // ataques (cualquiera de los dos jugadores)
+      // ataques (cualquiera de los dos jugadores): PIÑA/PATADA pegan, ARMA escupe
       Pads.forEach((pd, i) => {
         if (i === 1 && Campaign.mode !== '2p') return;
-        if (m.atkT <= 0 && (pd.pressed('punch') || pd.pressed('kick') || pd.pressed('weapon'))) this.attack(i);
+        if (this.spitCd[i] > 0) this.spitCd[i]--;
+        if (pd.pressed('weapon') && this.spitCd[i] <= 0) this.spit(i);
+        else if (m.atkT <= 0 && (pd.pressed('punch') || pd.pressed('kick'))) this.attack(i);
       });
+      // carteles de cada tramo del recorrido
+      for (const t of MOTO_TRAMOS) if (t.nombre && !this.tramosVistos.has(t) && this.camX + W * 0.5 >= t.from) {
+        this.tramosVistos.add(t); this.banner(t.nombre, t.sub, 130, '#ffffff');
+      }
+      this.updateMusic();
     }
+    this.updateSpits();
+    if (this.spitAnim.t > 0) this.spitAnim.t--;
+    if (this.frase.t > 0) this.frase.t--;
+    if (this.fraseCd > 0) this.fraseCd--;
     if (m.z > 0 || m.vz > 0) { m.z += m.vz; m.vz -= 0.3; if (m.z <= 0) { m.z = 0; m.vz = 0; } }
     // avanza la cámara
     if (!this.done) { this.speed = Math.min(4.2, 3.2 + this.camX / 15000); this.camX += this.speed; }
@@ -133,6 +195,54 @@ class MotoScene {
         this.hitObj(o, by);
       }
     }
+  }
+  // tango de base; rock mientras te persiguen los agentes en moto
+  updateMusic() {
+    if (this.boss || this.gameOver) return;
+    if (this.objs.some((o) => o.type === 'motoAgente' && !o.dying)) { this.dangerT = 150; if (Music.name !== 'rock') Music.play('rock', null, true); }
+    else if (--this.dangerT <= 0 && Music.name !== 'tango') Music.play('tango', null, true);
+  }
+
+  // ---------- escupitajos ----------
+  spit(by) {
+    const m = this.m;
+    // en 2 jugadores: P1 = Juancho, P2 = Mariano. Con 1 jugador escupen los dos, alternándose.
+    let who = Campaign.mode === '2p' ? (by === 0 ? 'juancho' : 'mariano') : (this.spitAlt++ % 2 ? 'mariano' : 'juancho');
+    let best = null, bd = 1e9;
+    for (const o of [...this.objs.filter((q) => q.hp > 0 && !q.dying), ...(this.boss && this.boss.st !== 'dead' ? [this.boss] : [])]) {
+      const d = Math.abs(o.x - this.mx()) + Math.abs(o.y - m.y) * 2; if (d < bd) { bd = d; best = o; }
+    }
+    const dir = best && best.x < this.mx() - 10 ? -1 : 1;
+    if (dir < 0) who = 'mariano'; // el que va atrás se da vuelta
+    const mouth = this.mx() + (who === 'juancho' ? 11 : -14 + 9 * dir);
+    this.spits.push({ x: mouth, y: m.y, z: m.z + 56, vx: this.speed + dir * 5.5, vz: 0.5, by, t: 0, dir });
+    this.spitAnim = { t: 14, who, dir };
+    this.spitCd[by] = 18;
+    Sound.sfx('escupir');
+    if (this.fraseCd <= 0) { this.frase = { t: 150, who }; this.fraseCd = 600; }
+    else this.parts.push({ k: 'text', x: mouth + dir * 8, y: m.y, z: m.z + 66, vz: 0.4, t: 0, life: 24, text: 'PTUI', c: '#dff9fb' });
+  }
+  updateSpits() {
+    for (const s of this.spits) {
+      s.t++; s.x += s.vx; s.z += s.vz; s.vz -= 0.07;
+      if (s.z <= 0 || s.t > 80) { s.dead = true; continue; }
+      const targets = this.objs.filter((o) => o.hp > 0 && !o.dying && !o.dead && (o.type === 'agente' || o.type === 'motoAgente' || o.type === 'conoVolando'));
+      for (const o of targets) {
+        if (Math.abs(o.x - s.x) < (o.hw || 10) * 0.6 + 6 && Math.abs(o.y - s.y) < 16) {
+          // ¡puaj! queda fuera de juego
+          o.hp = 0; this.score[s.by] += o.score || 100; Sound.sfx('hit');
+          o.dying = 40; o.vx = this.speed * 0.3; o.vz = 3; o.z = 1;
+          this.popText(o.x, o.y, '¡PUAJ!', '#7bed9f'); s.dead = true; break;
+        }
+      }
+      const b = this.boss;
+      if (!s.dead && b && b.st !== 'dead' && Math.abs(b.x - s.x) < 60 && Math.abs(b.y - s.y) < 16) {
+        // al patrullero lo ensucia: uno de cada dos escupitajos le hace daño (si no, sería muy fácil)
+        this.popText(b.x, b.y, '¡PUAJ!', '#7bed9f'); s.dead = true;
+        if ((this.bossSpits = (this.bossSpits || 0) + 1) % 2) this.hitObj(b, s.by); else { b.flash = 4; Sound.sfx('hit'); }
+      }
+    }
+    this.spits = this.spits.filter((s) => !s.dead);
   }
   hitObj(o, by) {
     o.hp--; o.flash = 8; Sound.sfx('hit'); this.spark(o.x, o.y, 26);
@@ -178,6 +288,12 @@ class MotoScene {
       // tira un cono hacia la moto
       if (!o.threw && o.x - this.mx() < 200 && o.x - this.mx() > 60) { o.threw = true; this.add({ type: 'conoVolando', x: o.x - 10, y: m.y + (Math.random() - 0.5) * 10, z: 30, vz: 1.5, vx: -1.6, hw: 8, hh: 7, dmg: 7, msg: '¡CONO!', hp: 1, score: 50 }); Sound.sfx('throw'); }
     }
+    if (o.type === 'auto' && o.cambia) {
+      // pone el guiño y se cambia al carril de la moto
+      const ax = o.x - this.mx();
+      if (o.ty == null && ax < 200 && ax > 50) { o.ty = clamp(o.y + (m.y > o.y ? 24 : -24), 158, 206); o.blink = 45; }
+      if (o.ty != null) { if (o.blink > 0) o.blink--; else o.y += clamp(o.ty - o.y, -0.8, 0.8); }
+    }
     if (o.type === 'conoVolando') { o.z += o.vz; o.vz -= 0.12; if (o.z <= 0) { o.type = 'conos'; o.z = 0; o.vx = 0; o.ground = true; } }
     o.x += o.vx;
     // choques
@@ -195,7 +311,8 @@ class MotoScene {
   }
   pickItem(o) {
     o.dead = true;
-    if (o.kind === 'coca') { this.m.hp = Math.min(100, this.m.hp + 35); Sound.sfx('coca'); this.popText(o.x, o.y, '+VIDA', '#ff6b6b'); return; }
+    if (o.kind === 'coca') { this.m.hp = Math.min(100, this.m.hp + CONFIG.COCA_CURA); Sound.sfx('coca'); this.popText(o.x, o.y, '+VIDA', '#ff6b6b'); return; }
+    if (o.kind === 'cafe') { this.m.hp = Math.min(100, this.m.hp + CONFIG.CAFE_CURA); Sound.sfx('cafe'); this.popText(o.x, o.y, '+CAFÉ', '#e0b080'); return; }
     Sound.sfx('pickup'); Campaign.pistas.push(o.kind); this.score[0] += 1000;
     if (o.kind === 'collar') this.toast('¡PISTA! El collar rojo de Chipi. Se le cayó por la ventanilla del auto negro: van para el centro.', 'pista');
     if (o.kind === 'hueso') this.toast('¡PISTA! El huesito de Chipi. ¡Chipi está cerca! El auto negro dobló hacia Plaza de Mayo.', 'pista');
@@ -258,7 +375,7 @@ class MotoScene {
     this.f++; this.continueT--;
     if (Campaign.continues > 0 && this.continueT < 580 && anyConfirm()) {
       Campaign.continues--; this.gameOver = false; this.lives = CONFIG.VIDAS; this.m.hp = 100; this.m.inv = 150;
-      Music.play(this.boss ? 'boss' : 'moto'); Sound.sfx('confirm'); return;
+      Music.play(this.boss ? 'boss' : 'tango'); Sound.sfx('confirm'); return;
     }
     if (this.continueT <= 0 || (Campaign.continues <= 0 && this.continueT < 420)) Game.set(new GameOverScene());
   }
@@ -276,8 +393,22 @@ class MotoScene {
       else if (o.boss) { const b = this.boss; drawShadow(b.x - camX, b.y, 50); drawPatrullero(b.x - camX, b.y, 1, f, { flash: b.flash > 0 && f % 2 === 0, tilt: b.st === 'dead' ? Math.sin(b.tilt) * 0.3 : 0 }); if (b.st === 'ram' && b.t < 40 && (f >> 2) % 2) txt('!', b.x - camX, b.y - 70, '#ff3b3b', 'center', 16); }
       else if (o.type !== 'pozo') this.drawObj(o, camX);
     }
+    // escupitajos
+    for (const s of this.spits) {
+      const sx = Math.round(s.x - camX), sy = Math.round(s.y - s.z);
+      drawShadow(sx, s.y, 2);
+      rect(sx - 4, sy - 3, 8, 6, OUTLINE); rect(sx - 3, sy - 2, 6, 4, '#c7ecee'); rect(sx - 2, sy - 2, 2, 1, '#ffffff');
+      rect(sx - s.dir * 8 - 1, sy - 1, 3, 2, '#c7ecee'); rect(sx - s.dir * 12, sy, 2, 1, 'rgba(199,236,238,0.7)');
+    }
     // avisos de lo que viene por la derecha en tu carril
     for (const o of this.objs) if (o.dmg > 0 && o.x - camX > W && o.x - camX < W + 160 && Math.abs(o.y - m.y) < 16 && (f >> 3) % 2) txt('!', W - 10, o.y - 20, '#ffd32a', 'center', 8);
+    // barrera de conos adelante: ¡saltá!
+    if (this.objs.some((o) => o.barrera && !o.dying && o.x - this.mx() > 30 && o.x - this.mx() < 230) && (f >> 3) % 2) txt('¡SALTÁ!', W / 2 + 40, 128, '#ffd32a', 'center', 16, '#000000');
+    // la frase del escupitajo
+    if (this.frase.t > 0) {
+      const fx = this.frase.who === 'juancho' ? m.sx + 2 : m.sx - 14;
+      this.bubbles.push({ x: fx, y: m.y - m.z - PERSON_H - 4, text: FRASE_ESCUPITAJO });
+    }
     for (const q of this.parts) {
       const sx = Math.round(q.x - camX), sy = Math.round(q.y - q.z);
       if (q.k === 'smoke') { const r = 2 + q.t / 10; ctx.fillStyle = `rgba(200,200,200,${0.45 * (1 - q.t / q.life)})`; ctx.beginPath(); ctx.arc(sx, sy, r, 0, 7); ctx.fill(); }
@@ -300,7 +431,11 @@ class MotoScene {
     drawShadow(m.sx, m.y, 22 - Math.min(8, m.z / 4));
     if (m.inv > 0 && !this.done && (f >> 1) % 2 === 0) return;
     const atk = m.atkT > 0;
-    drawMoto(m.sx, m.y - m.z, 1, f, ['juancho', 'mariano'], { mAtk: atk && (m.atkBy === 1 || Campaign.mode !== '2p'), mDir: m.atkDir, jAtk: atk && m.atkBy === 0 && Campaign.mode === '2p' });
+    const sp = this.spitAnim.t > 0 ? this.spitAnim : null;
+    drawMoto(m.sx, m.y - m.z, 1, f, ['juancho', 'mariano'], {
+      mAtk: atk && (m.atkBy === 1 || Campaign.mode !== '2p'), mDir: sp && sp.who === 'mariano' ? sp.dir : m.atkDir, jAtk: atk && m.atkBy === 0 && Campaign.mode === '2p',
+      mSpit: !!(sp && sp.who === 'mariano'), jSpit: !!(sp && sp.who === 'juancho'),
+    });
     if (atk && m.atkT > 10) { const ax = m.sx + m.atkDir * 34; rect(ax - 6, m.y - 40 - m.z, 12, 2, '#ffffff'); rect(ax - 1, m.y - 46 - m.z, 2, 12, '#ffffff'); }
   }
   drawObj(o, camX) {
@@ -309,7 +444,10 @@ class MotoScene {
     const fl = o.flash > 0 && f % 2 === 0;
     const sy = o.y - (o.z || 0);
     switch (o.type) {
-      case 'auto': drawShadow(sx, o.y, 46); drawCar(sx, sy, 1, o.color); break;
+      case 'auto':
+        drawShadow(sx, o.y, 46); drawCar(sx, sy, 1, o.color);
+        if (o.ty != null && Math.abs(o.ty - o.y) > 1 && (f >> 3) % 2) { rect(sx + 46, sy - 22, 4, 4, '#ff9f1a'); rect(sx - 50, sy - 22, 4, 4, '#ff9f1a'); } // guiño
+        break;
       case 'bus': drawShadow(sx, o.y, 80); drawBus(sx, sy, 1, f); break;
       case 'pozo': ctx.fillStyle = '#1e1e24'; ctx.beginPath(); ctx.ellipse(sx, o.y - 2, 15, 5, 0, 0, 7); ctx.fill(); ctx.fillStyle = '#55555f'; ctx.fillRect(sx - 15, o.y - 3, 4, 1); ctx.fillRect(sx + 9, o.y - 1, 5, 1); break;
       case 'conos': case 'conoVolando':
@@ -341,7 +479,7 @@ class MotoScene {
     txt(Campaign.mode === '2p' ? 'MARIANO' : '', W - 31, 3, '#38d9ff', 'right');
     // recorrido: del barrio al centro
     const pr = clamp(this.camX / this.level.length, 0, 1);
-    txt('RUMBO AL CENTRO', W / 2, 3, '#bbbbbb', 'center');
+    txt(tramoEn(this.camX + W / 2).nombre || 'RUMBO AL CENTRO', W / 2, 3, '#bbbbbb', 'center');
     rect(W / 2 - 50, 14, 100, 3, '#444455'); rect(W / 2 - 50, 14, Math.round(100 * pr), 3, '#f6c90e');
     rect(W / 2 - 52 + Math.round(100 * pr), 11, 5, 8, '#e74c3c');
     for (let i = 0; i < 4; i++) { const cx = W / 2 - 30 + i * 11; rect(cx, 21, 9, 10, '#222244'); const d = Campaign.codigo[i]; txt(d == null ? '?' : String(d), cx + 1, 22, d == null ? '#666688' : '#f6c90e', 'left', 8, null); }

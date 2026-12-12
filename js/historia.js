@@ -91,7 +91,7 @@ const LEVEL3 = (() => {
   for (let x = 220; x < length; x += 160, k++) props.push({ kind: k % 3 === 1 ? 'arbol' : 'farol', x, y: 180 });
   props.push({ kind: 'parada', x: 1105, y: 179 });
   const L = {
-    num: 3, name: 'CAMINO AL PODER', length, yMin: 132, yMax: 216, music: 'centro',
+    num: 3, name: 'CAMINO AL PODER', length, yMin: 132, yMax: 216, music: 'tango', tango: true,
     facades, props,
     drawBg(camX, f) {
       drawSky(SKY_DAY); drawSkyline(camX);
@@ -170,7 +170,7 @@ const LEVEL4 = (() => {
   for (const x of [2300, 2420]) props.push({ kind: 'valla', x, y: 136 });
   props.push({ kind: 'conos', x: 560, y: 214 }, { kind: 'conos', x: 1880, y: 214 });
   const L = {
-    num: 4, name: 'PLAZA DE MAYO', length, yMin: 140, yMax: 216, music: 'plaza',
+    num: 4, name: 'PLAZA DE MAYO', length, yMin: 140, yMax: 216, music: 'tango', tango: true,
     facades, props,
     drawBg(camX, f) { drawPlaza(L, camX, f); },
     breakables: [{ kind: 'dispenser', x: 700, y: 140, drop: 'coca' }, { kind: 'dispenser', x: 1700, y: 140, drop: 'coca' }],

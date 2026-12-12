@@ -131,7 +131,7 @@ function partsK(parts, k) {
 //    suit+tie (traje), mangas (manga larga), vest+vestColor, delantal, logo, chain,
 //    glasses (anteojos negros), lentes (anteojos de ver), tatuaje (color), cig, aro, ceño, ojos
 // ---------------------------------------------------------------
-const ANGRY_POSES = new Set(['punch', 'punch2', 'uppercut', 'kick', 'weapon', 'windup', 'jumpkick', 'push', 'pushWalk']);
+const ANGRY_POSES = new Set(['punch', 'punch2', 'uppercut', 'kick', 'weapon', 'windup', 'jumpkick', 'push', 'pushWalk', 'spit']);
 
 function drawPerson(sx, sy, facing, L, pose, f, o = {}) {
   const sc = o.scale || 1;
@@ -160,6 +160,7 @@ function drawPerson(sx, sy, facing, L, pose, f, o = {}) {
     S(22, -12, 6, 12, shoes, 'pie'); parts.push({ x: 27, y: -12, w: 2, h: 12, c: sole, g: 'pie' });
     S(-19 - wd, -12, 23 + wd, 12, shirt);
     if (L.stripes) for (let i = -17 - wd; i < 3; i += 4) R(i, -12, 2, 12, L.remera2, true);
+    if (L.franja) R(-12 - wd, -12, 5, 12, L.franja, true);
     if (L.vest) R(-16 - wd, -12, 16, 12, L.vestColor || '#d4ff3a', true);
     if (L.delantal) R(-12, -12, 15, 12, L.delantal, true);
     S(-34 - wd, -14, 15, 14, skin, 'cab');
@@ -193,6 +194,7 @@ function drawPerson(sx, sy, facing, L, pose, f, o = {}) {
     case 'wave': aB = 'down'; aF = Math.floor(f / 10) % 2 ? 'up' : 'bent'; break;
     case 'sit': legs = 'sit'; bob = 12; aB = 'down'; aF = o.tool ? 'bent' : 'down'; break;
     case 'ride': legs = 'tuck'; aF = 'fwd'; aB = 'fwd'; lean = 2; break;
+    case 'spit': legs = 'tuck'; aF = 'bent'; aB = 'fwd'; lean = 5; hl = 3; break; // escupitajo desde la moto
     case 'push': aF = 'fwd'; aB = 'fwd'; lean = 2; break;
     case 'pushWalk': aF = 'fwd'; aB = 'fwd'; lean = 2; doWalk(); break;
   }
@@ -319,6 +321,7 @@ function drawPerson(sx, sy, facing, L, pose, f, o = {}) {
   parts.push({ x: tx, y: tY, w: tw, h: 20, c: shirt, g: 'torso', rc: true });
   if (build === 'gordo') parts.push({ x: tx + tw - 2, y: tY + 7, w: 4, h: 12, c: shirt, g: 'torso', rc: true });
   if (L.stripes) for (let i = 2; i < tw - 1; i += 4) R(tx + i, tY, 2, 20, L.remera2, true);
+  if (L.franja) { R(tx, tY + 7, tw, 5, L.franja, true); R(tx, tY + 11, tw, 1, shade(L.franja, 0.8), true); } // franja horizontal (Boca)
   if (L.vest) { R(tx + 1, tY + 2, tw - 2, 16, L.vestColor || '#d4ff3a', true); R(tx + 1, tY + 10, tw - 2, 2, '#e0e0e0', true); }
   if (L.suit) {
     R(tx + tw - 7, tY, 5, 9, '#f4f4f4', true); R(tx + tw - 5, tY + 1, 2, 11, L.tie || '#c0392b', true);
@@ -635,8 +638,9 @@ function drawMoto(sx, sy, facing, f, riders, o = {}) {
   if (riders) {
     // Mariano atrás, Juancho maneja
     // o.mAtk: Mariano pega con la máquina (o.mDir: hacia dónde), o.jAtk: Juancho tira un tijeretazo
-    if (riders.includes('mariano')) drawPerson(sx - facing * 14, sy - 6, o.mAtk ? (o.mDir || facing) : facing, LOOKS.mariano, 'ride', f, { tool: o.mAtk ? 'maquina' : null, toolAttack: !!o.mAtk, flash: o.flash });
-    if (riders.includes('juancho')) drawPerson(sx + facing * 2, sy - 6, facing, LOOKS.juancho, 'ride', f, { tool: o.jAtk ? 'tijeras' : null, toolAttack: !!o.jAtk, flash: o.flash });
+    // o.mSpit / o.jSpit: escupen (se inclinan hacia adelante)
+    if (riders.includes('mariano')) drawPerson(sx - facing * 14, sy - 6, (o.mAtk || o.mSpit) ? (o.mDir || facing) : facing, LOOKS.mariano, o.mSpit ? 'spit' : 'ride', f, { tool: o.mAtk ? 'maquina' : null, toolAttack: !!o.mAtk, flash: o.flash });
+    if (riders.includes('juancho')) drawPerson(sx + facing * 2, sy - 6, facing, LOOKS.juancho, o.jSpit ? 'spit' : 'ride', f, { tool: o.jAtk ? 'tijeras' : null, toolAttack: !!o.jAtk, flash: o.flash });
   }
   ctx.save(); ctx.translate(Math.round(sx), Math.round(sy)); ctx.scale(facing, 1);
   const parts = [], R = partsK(parts, k);
@@ -664,9 +668,14 @@ function drawItem(kind, sx, sy, f) {
     case 'naranja': parts.push({ x: 0, y: -3, r: 3, c: '#f39c12' }); R(0, -7, 1, 2, '#27ae60', true); break;
     case 'remedio': R(-5, -7, 10, 7, '#f4f4f4'); R(-5, -7, 10, 2, '#2c5fa8', true); R(-1, -4, 2, 3, '#e74c3c', true); break;
     case 'collar': parts.push({ x: 0, y: -5, r: 5, c: CHIPI_COLORES.collar }); parts.push({ x: 0, y: -5, r: 3, c: '#000000', no: true }); R(-1, -1, 3, 3, '#f6c90e'); break;
+    case 'cafe': // cafecito en taza blanca, con plato
+      R(-6, -1, 12, 2, '#f4f4f4'); R(-4, -8, 8, 7, '#f4f4f4'); R(-3, -8, 6, 2, '#5d3a1a', true); R(4, -6, 2, 3, '#f4f4f4');
+      R(-4, -3, 8, 1, '#d9d9d0', true);
+      break;
     case 'hueso': R(-6, -5, 12, 3, '#f5ecd7'); R(-8, -7, 3, 3, '#f5ecd7'); R(-8, -3, 3, 3, '#f5ecd7'); R(5, -7, 3, 3, '#f5ecd7'); R(5, -3, 3, 3, '#f5ecd7'); break;
   }
   flush(parts);
+  if (kind === 'cafe') { const k = (f >> 3) % 3; rect(-2 + k, -12, 1, 3, 'rgba(255,255,255,0.7)'); rect(1 - k, -14, 1, 3, 'rgba(255,255,255,0.5)'); }
   if (kind === 'foto' && (f >> 3) % 3 === 0) { rect(7, -15, 1, 3, '#ffffff'); rect(6, -14, 3, 1, '#ffffff'); }
   ctx.restore();
 }
@@ -865,11 +874,11 @@ function signBoard(x, y, w, h, bg, fg, text, sh = null) {
 }
 function drawFacade(fc, camX, f) {
   const x = Math.round(fc.x - camX), w = fc.w, top = fc.top, wall = fc.wall || '#e8a3a3';
-  if (x > W || x + w < 0 || fc.type === 'plaza') return;
+  if (x > W || x + w < 0 || fc.type === 'plaza' || fc.open) return;
   rect(x, top, w, GY - top, wall);
   rect(x, top, w, 4, shade(wall, 0.7)); rect(x, top + 4, w, 1, shade(wall, 1.15));
   rect(x, top, 2, GY - top, shade(wall, 0.8)); rect(x + w - 2, top, 2, GY - top, shade(wall, 0.8));
-  const sinBalcon = fc.type === 'cabildo' || fc.type === 'catedral' || fc.type === 'casarosada' || fc.type === 'ministerio';
+  const sinBalcon = fc.type === 'cabildo' || fc.type === 'catedral' || fc.type === 'casarosada' || fc.type === 'ministerio' || fc.sinBalcon;
   if (!sinBalcon) for (let wy = top + 10; wy + 20 <= 72; wy += 26) for (let wx = x + 12; wx + 14 <= x + w - 8; wx += 28) balcon(wx, wy, wall);
   rect(x, 74, w, 2, shade(wall, 0.75));
   const glass = (gx, gy, gw, gh, c = '#9fd3e6') => { rect(gx - 1, gy - 1, gw + 2, gh + 2, '#2d3436'); rect(gx, gy, gw, gh, c); ctx.fillStyle = 'rgba(255,255,255,0.35)'; for (let i = 6; i < gw - 2; i += 22) ctx.fillRect(gx + i, gy + 1, 2, gh - 2); };

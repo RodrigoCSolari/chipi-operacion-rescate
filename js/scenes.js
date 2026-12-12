@@ -58,7 +58,7 @@ class PlayScene {
   enemyTargets() { return this.activePlayers(); }
   nearestPlayer(e) {
     let best = null, bd = 1e9;
-    for (const p of this.activePlayers()) { if (p.state === 'dead') continue; const d = Math.abs(p.x - e.x) + Math.abs(p.y - e.y) * 2; if (d < bd) { bd = d; best = p; } }
+    for (const p of this.activePlayers()) { if (p.state === 'dead' || p.state === 'summon') continue; const d = Math.abs(p.x - e.x) + Math.abs(p.y - e.y) * 2; if (d < bd) { bd = d; best = p; } }
     return best;
   }
   join(idx, char, x, y) {
@@ -94,11 +94,14 @@ class PlayScene {
     this.popText(this.camX + W / 2, 170, '+SOLIDARIDAD', '#ff6b81');
     if (!was && Campaign.solidaridad >= CONFIG.SOLIDARIDAD_MAX) {
       this.banner('¡BARRA SOLIDARIA LLENA!', null, 140, '#74b9e8');
-      if (this.players.some((p) => p && p.char === 'mariano')) this.toast('MARIANO puede invocar a DIEGO: abajo, arriba + ARMA.', 'pista');
-      else this.toast('La barra está llena: cuando juegue MARIANO podrá invocar a DIEGO.', 'pista');
+      if (Campaign.level >= CONFIG.MARADONA_NIVEL_MINIMO) this.toast('¡Pueden invocar a DIEGO! JUANCHO o MARIANO: abajo, arriba + ARMA.', 'pista');
+      else this.toast('La barra está llena: desde el Nivel ' + CONFIG.MARADONA_NIVEL_MINIMO + ' podrán invocar a DIEGO.', 'pista');
     }
   }
-  canMaradona() { return !this.event && Campaign.solidaridad >= CONFIG.SOLIDARIDAD_MAX && Campaign.level >= CONFIG.MARADONA_NIVEL_MINIMO; }
+  canMaradona() {
+    return !this.event && Campaign.solidaridad >= CONFIG.SOLIDARIDAD_MAX && Campaign.level >= CONFIG.MARADONA_NIVEL_MINIMO &&
+      !this.entities.some((e) => e instanceof DiegoActor);
+  }
   startMaradona(m) { this.event = new MaradonaEvent(m); }
   onEnemyKilled(e) {
     const k = e.lastHitter;
@@ -129,6 +132,8 @@ class PlayScene {
     this.updateCamera();
     this.updateWaves();
     this.updateEvents();
+    this.updateMusic();
+    if (typeof updateCafetero === 'function') updateCafetero(this);
     this.updateParts();
     if (this.players.every((p) => !p || p.out)) { this.gameOver = true; this.continueT = 600; Music.play('gameover'); }
     if (this.levelDone && ++this.doneT === 1) { Music.play('victory'); this.banner('¡GANARON!', null, 140); }
@@ -212,6 +217,17 @@ class PlayScene {
       }
     }
   }
+  // Música: tango de base; cuando aparecen enemigos, rock; cuando se termina el peligro, vuelve el tango.
+  // Los jefes tienen su propia música.
+  updateMusic() {
+    const L = this.level;
+    if (!L.tango || this.levelDone || this.gameOver) return;
+    if (Music.name === 'maradona' || Music.name === 'victory' || Music.name === 'gameover') return;
+    const wv = L.waves[this.waveIdx];
+    if (this.boss || (this.waveOn && wv && wv.boss)) return;
+    if (this.waveOn) { this.calmT = 0; if (Music.name !== 'rock') Music.play('rock', null, true); }
+    else if ((this.calmT = (this.calmT || 0) + 1) > 90 && Music.name !== 'tango') Music.play('tango', null, true);
+  }
   updateEvents() {
     this.level.events.forEach((ev, i) => {
       if (this.eventsDone.has(i) || this.camX < ev.at) return;
@@ -240,7 +256,8 @@ class PlayScene {
     if (this.continueT <= 0 || Campaign.continues <= 0 && this.continueT < 420) Game.set(new GameOverScene());
   }
   finishLevel() {
-    for (const p of this.players) if (p) Campaign.score[p.idx] = p.score;
+    Campaign.camiseta = Campaign.camiseta || [0, 0];
+    for (const p of this.players) if (p) { Campaign.score[p.idx] = p.score; Campaign.camiseta[p.idx] = p.camiseta; }
     if (this.level.num <= 4) Campaign.codigo[this.level.num - 1] = DIGITOS[this.level.num - 1];
     const lvl = this.level, cam = this.camX, bx = this.boss ? this.boss.x : cam + 200, by = this.boss ? this.boss.y : 170;
     const pos = this.players.filter(Boolean).map((p) => ({ char: p.char, x: p.x, y: p.y }));
@@ -254,7 +271,7 @@ class PlayScene {
     const camX = Math.round(this.camX);
     drawBackground(this.level, camX, this.f);
     const list = this.entities.slice().sort((a, b) => a.y - b.y);
-    for (const e of list) if (e.shadow && e.x - camX > -40 && e.x - camX < W + 40) drawShadow(e.x - camX, e.y, (e.w || 8) * (e.scale || 1) * 1.1 - Math.min(5, (e.z || 0) / 12));
+    for (const e of list) if (e.shadow && !(e.isPlayer && e.state === 'summon') && e.x - camX > -40 && e.x - camX < W + 40) drawShadow(e.x - camX, e.y, (e.w || 8) * (e.scale || 1) * 1.1 - Math.min(5, (e.z || 0) / 12));
     this.bubbles = [];
     for (const e of list) if (!(this.event && e === this.event.m)) e.draw(camX);
     this.drawParts(camX);
@@ -313,6 +330,13 @@ class PlayScene {
       if (p.out) { txt('AFUERA', x0, 14, '#ff7675', al); continue; }
       const bx = left ? 31 : W - 81;
       bar(bx, 13, 50, 6, p.hp / p.maxHp, p.hp / p.maxHp > 0.3 ? '#2ecc71' : '#e74c3c');
+      // medidor de la camiseta (debajo de la vida): se llena con puntos; titila cuando está lista
+      {
+        const cm = CAMISETAS[p.char], on = p.camisetaT > 0, lista = p.camisetaLista();
+        const v = on ? p.camisetaT / CONFIG.CAMISETA_DURACION : p.camiseta / CONFIG.CAMISETA_PUNTOS;
+        rect(bx, 20, 50, 2, '#222233');
+        rect(bx, 20, Math.round(50 * v), 2, on || lista ? ((this.f >> 3) % 2 ? cm.c1 : cm.c2) : cm.c1);
+      }
       txt('x' + p.lives, left ? 84 : W - 84, 12, '#ffffff', al);
       txt(String(p.score).padStart(6, '0'), x0, 23, '#dddddd', al);
       // cargas del especial
@@ -352,8 +376,8 @@ class PlayScene {
     rect(0, 0, W, H, 'rgba(0,0,0,0.7)');
     txt('PAUSA', W / 2, 40, '#f6c90e', 'center', 16);
     const L = ['ENTER: seguir    M: sonido', '', 'COMBO: 3 golpes (piña/patada)', 'PIÑA+PATADA: giro', 'ADELANTE+ARMA: ataque fuerte',
-      'ABAJO,ADELANTE+ARMA: especial', 'ABAJO,ARRIBA+ARMA: Diego', '  (Mariano, barra llena)', 'PIÑA cerca de un objeto: levantar'];
-    L.forEach((l, i) => txt(l, 24, 70 + i * 12, '#ffffff'));
+      'ABAJO,ADELANTE+ARMA: especial', 'ARMA+SALTO: camiseta (cargada)', 'ABAJO,ARRIBA+ARMA: Diego', '  (barra solidaria llena)', 'PIÑA cerca de un objeto: levantar'];
+    L.forEach((l, i) => txt(l, 24, 66 + i * 12, '#ffffff'));
   }
   drawContinue() {
     rect(0, 0, W, H, 'rgba(0,0,0,0.65)');
