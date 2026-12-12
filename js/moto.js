@@ -60,7 +60,7 @@ class MotoScene {
     else if (k < 0.58) this.add({ type: 'pozo', x, y: lane(), vx: 0, hw: 14, hh: 6, dmg: 10, msg: '¡POZO!', ground: true });
     else if (k < 0.70) this.add({ type: 'conos', x, y: lane(), vx: 0, hw: 12, hh: 6, dmg: 8, msg: '¡CONO!', ground: true, hp: 1, score: 50 });
     else if (k < 0.85 && prog > 0.06) this.add({ type: 'agente', x, y: lane(), vx: 0, hw: 9, hh: 7, dmg: 12, msg: '¡MULTA!', hp: 1, score: 250, t: 0 });
-    else if (prog > 0.2 && this.objs.filter((o) => o.type === 'motoAgente' && !o.dying).length < 2) this.add({ type: 'motoAgente', x: this.camX - 60, y: lane(), vx: this.speed + 1.2, hw: 20, hh: 8, dmg: 0, hp: 2, score: 400, t: 0, cool: 60 });
+    else if (prog > 0.2 && this.objs.filter((o) => o.type === 'motoAgente' && !o.dying).length < (Campaign.mode === '2p' ? 2 : 1)) this.add({ type: 'motoAgente', x: this.camX - 60, y: lane(), vx: this.speed + 1.2, hw: 20, hh: 8, dmg: 0, hp: 2, score: 400, t: 0, cool: 60 });
     else this.add({ type: 'pozo', x, y: lane(), vx: 0, hw: 14, hh: 6, dmg: 10, msg: '¡POZO!', ground: true });
     for (const at in this.itemsPlan) if (this.itemsPlan[at] && x >= +at) { this.add({ type: 'item', kind: this.itemsPlan[at], x: x + 120, y: lane(), vx: 0 }); this.itemsPlan[at] = null; }
     this.spawnX += Math.round(260 - prog * 90 + r() * 110);

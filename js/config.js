@@ -23,6 +23,7 @@ const CONFIG = {
   CARGAS_INICIALES: 1,
 
   MULT_VIDA_2J: 1.35,          // con 2 jugadores los enemigos aguantan más
+  ENEMIGOS_1J: 0.65,           // con 1 jugador cada oleada trae ~65% de los enemigos (mínimo 2)
   DIFICULTAD_POR_NIVEL: 0.15,  // +15% de vida de los enemigos en cada nivel
   OBJETOS_DEL_CARRO: 3,        // objetos que da el carro del cartonero después de ayudarlo
 };

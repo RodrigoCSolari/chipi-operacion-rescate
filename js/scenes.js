@@ -181,6 +181,17 @@ class PlayScene {
     if (target > this.camX) this.camX = Math.min(target, this.camX + 3);
     if (this.goT > 0) this.goT--;
   }
+  // Con 1 jugador las oleadas comunes traen menos enemigos. Se sacan de forma salteada
+  // (el 2.º, el 4.º...) para que la oleada conserve la variedad de tipos.
+  waveEnemies(wv) {
+    const list = wv.enemies;
+    if (wv.boss || this.activePlayers().length > 1 || list.length <= 2) return list;
+    let quitar = list.length - Math.max(2, Math.round(list.length * CONFIG.ENEMIGOS_1J));
+    const fuera = new Set();
+    for (let i = 1; i < list.length && quitar > 0; i += 2, quitar--) fuera.add(i);
+    return list.filter((e, i) => !fuera.has(i));
+  }
+
   updateWaves() {
     const L = this.level;
     if (this.waveIdx >= L.waves.length) { this.lockX = L.length - W; return; }
@@ -188,7 +199,7 @@ class PlayScene {
     this.lockX = wv.at;
     if (!this.waveOn && this.camX >= wv.at - 1) {
       this.waveOn = true; this.waveT = 0; this.goT = 0;
-      this.spawnQ = wv.enemies.map((e) => ({ type: e[0], side: e[1], t: e[2] || 0, done: false }));
+      this.spawnQ = this.waveEnemies(wv).map((e) => ({ type: e[0], side: e[1], t: e[2] || 0, done: false }));
       if (wv.enemies.some((e) => e[0] === 'vendedor' || e[0] === 'guru')) this.showLogo();
       if (wv.boss) { Music.play(wv.music || 'boss'); this.banner(wv.titulo || '¡JEFE!', wv.bossName || 'EL GURÚ MILLONARIO', 150, '#ff7675'); }
       if (wv.toast) this.toast(wv.toast, 'pista');
