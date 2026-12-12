@@ -69,6 +69,10 @@ const LOOKS = {
 // Chipi: border collie blanco y negro
 const CHIPI_COLORES = { cuerpo: '#1f1d24', pecho: '#f4f1ea', oreja: '#141218', collar: '#e74c3c', border: true };
 
+// Trucos (se activan en la pantalla de título)
+// inmortal: izquierda, derecha, abajo, arriba + PATADA → te pegan pero la vida no baja
+const Trucos = { inmortal: false };
+
 // Estado de la partida (se conserva entre niveles)
 let Campaign = null;
 function newCampaign(mode, p1Char) {

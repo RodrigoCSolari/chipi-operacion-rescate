@@ -88,3 +88,4 @@ todas se cambian fácilmente en `js/config.js` o en la definición del nivel.
 - **Moto:** Piña/Patada pegan, Arma escupe.
 - **Levantar objeto:** Piña cerca de una caja, botella, tacho o del carro del cartonero.
 - **M:** sonido on/off.
+- **Truco (pantalla de título):** izquierda, derecha, abajo, arriba + PATADA → vida infinita: los golpes se reciben pero la vida no baja (también en la moto). Repetirlo lo desactiva.

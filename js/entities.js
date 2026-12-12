@@ -124,7 +124,7 @@ class Fighter {
     }
   }
   takeHit(dmg, dir, knock, src) {
-    this.hp = Math.max(0, this.hp - dmg);
+    if (!(this.isPlayer && Trucos.inmortal)) this.hp = Math.max(0, this.hp - dmg);
     this.flash = 8;
     this.facing = -dir;
     this.lastHitter = src;
@@ -186,7 +186,7 @@ class Player extends Fighter {
     // con la camiseta puesta aguanta los golpes: la mitad del daño y no lo frenan
     if (this.camisetaT > 0) {
       dmg = Math.ceil(dmg / 2);
-      if (this.hp - dmg > 0) { this.hp -= dmg; this.flash = 6; Sound.sfx('hurt'); return; }
+      if (this.hp - dmg > 0) { if (!Trucos.inmortal) this.hp -= dmg; this.flash = 6; Sound.sfx('hurt'); return; }
     }
     super.takeHit(dmg, dir, knock, src);
   }

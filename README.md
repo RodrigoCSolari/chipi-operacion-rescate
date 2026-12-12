@@ -26,6 +26,7 @@ Abrí `index.html` con doble clic (Chrome, Edge o Firefox). No hace falta instal
 - **Levantar objetos:** Piña al lado de una caja, botella, tacho o del carro del cartonero (después de ayudarlo). Cualquier ataque los arroja.
 - El jugador 2 se suma en cualquier momento apretando un botón.
 - **M:** sonido on/off.
+- **Truco de vida infinita:** en la pantalla de título apretá izquierda, derecha, abajo, arriba y PATADA (K / X en el joystick). Te siguen pegando, pero la vida no baja. Repetirlo lo desactiva.
 
 **En la moto (Nivel 2):** arriba/abajo cambia de carril, izquierda/derecha frena y acelera, SALTO salta pozos y barreras de conos, PIÑA / PATADA pegan desde la moto y **ARMA escupe** (adelante o atrás) a los que se acercan. Con 2 jugadores, el jugador 1 maneja y los dos pegan y escupen. El recorrido pasa por Corrientes (Gran Rex, Güerrín, librerías), la 9 de Julio con el Obelisco y Rivadavia (cine Gaumont).
 

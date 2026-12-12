@@ -256,7 +256,8 @@ class MotoScene {
   hurt(dmg, msg, x) {
     const m = this.m;
     if (m.inv > 0 || this.done) return;
-    m.hp -= dmg; m.inv = 80; m.sx = clamp(m.sx - 30, 40, 230);
+    if (!Trucos.inmortal) m.hp -= dmg;
+    m.inv = 80; m.sx = clamp(m.sx - 30, 40, 230);
     Sound.sfx('bighit'); this.spark(this.mx(), m.y, 24); this.popText(this.mx(), m.y, msg, '#ff7675');
   }
   updateObj(o) {

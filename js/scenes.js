@@ -671,6 +671,7 @@ class TitleScene {
     if (this.controls) { if (anyConfirm() || Pads.some((p) => p.pressed('kick'))) { this.controls = false; Sound.sfx('select'); } return; }
     // en el celular, sin joystick, '2 JUGADORES' no se puede elegir (el segundo no tendría con qué jugar)
     const skip2 = soloTactil();
+    this.updateTruco();
     for (const p of Pads) {
       const d = p.pressed('up') ? -1 : p.pressed('down') ? 1 : 0;
       if (!d) continue;
@@ -684,6 +685,20 @@ class TitleScene {
       Campaign = newCampaign(this.sel === 2 ? '2p' : '1p', this.sel === 1 ? 'mariano' : 'juancho');
       startLevel1();
     }
+  }
+  // truco: izquierda, derecha, abajo, arriba + PATADA → vida infinita (otra vez lo apaga)
+  updateTruco() {
+    const SEQ = ['left', 'right', 'down', 'up', 'kick'];
+    if (!this.code) this.code = [];
+    for (const p of Pads) for (const b of SEQ) if (p.pressed(b)) this.code.push({ b, f: this.f });
+    this.code = this.code.filter((c) => this.f - c.f < 150).slice(-SEQ.length);
+    if (this.code.length === SEQ.length && this.code.every((c, i) => c.b === SEQ[i])) {
+      this.code = [];
+      Trucos.inmortal = !Trucos.inmortal;
+      Sound.sfx(Trucos.inmortal ? 'hinchada' : 'select');
+      this.trucoT = 90;
+    }
+    if (this.trucoT > 0) this.trucoT--;
   }
   draw() {
     drawSky(['#141b3a', '#1b2a4e', '#243b6b', '#2f4c86', '#4a6aa8', '#e8a87c']);
@@ -710,6 +725,10 @@ class TitleScene {
       txt((on ? '> ' : '  ') + (off ? '2 JUG. (JOYSTICK)' : it), W / 2 - 84, y, on ? '#f6c90e' : off ? '#5c5c6a' : '#bbbbbb');
     });
     txt('HECHO EN EL SALÓN DEL SIR', W / 2, 206, '#74b9e8', 'center');
+    if (this.trucoT > 0 || Trucos.inmortal) {
+      const on = Trucos.inmortal, blink = this.trucoT > 0 && (this.f >> 2) % 2;
+      txt(on ? 'TRUCO: VIDA INFINITA' : 'TRUCO DESACTIVADO', W / 2, 196, blink ? '#ffffff' : on ? '#2ecc71' : '#ff7675', 'center');
+    }
     if (!Sound.ctx && (this.f >> 4) % 2) txt('(TOCÁ UNA TECLA PARA EL SONIDO)', W / 2, 72, '#aaaaaa', 'center');
   }
   drawControls() {
