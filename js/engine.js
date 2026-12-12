@@ -88,7 +88,14 @@ window.addEventListener('keydown', (e) => {
 });
 window.addEventListener('keyup', (e) => keysDown.delete(e.code));
 window.addEventListener('blur', () => keysDown.clear());
-window.addEventListener('pointerdown', () => Sound.unlock());
+// en pantallas táctiles el navegador sólo deja arrancar el sonido al SOLTAR el dedo (o con un clic),
+// no al apoyarlo: se intenta en todos esos momentos
+for (const ev of ['pointerdown', 'pointerup', 'touchend', 'click', 'mousedown']) window.addEventListener(ev, () => Sound.unlock(), true);
+// al salir de la pestaña (o bloquear el celular) se calla; al volver, el próximo toque lo reanuda
+document.addEventListener && document.addEventListener('visibilitychange', () => {
+  if (!document.hidden) return;
+  try { if (Sound.tag) Sound.tag.pause(); if (Sound.ctx) Sound.ctx.suspend(); } catch (e) { /* nada */ }
+});
 
 const BUTTONS = ['left', 'right', 'up', 'down', 'punch', 'kick', 'weapon', 'jump', 'start'];
 let tick = 0;
@@ -149,6 +156,8 @@ const Sound = {
       if (!this.ctx) {
         const AC = window.AudioContext || window.webkitAudioContext;
         if (!AC) return;
+        // iPhone: que suene aunque el celular esté en modo silencio (Safari 16.4+)
+        try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) { /* nada */ }
         this.ctx = new AC();
         this.out = this.ctx.createGain(); this.out.gain.value = 0.6; this.out.connect(this.ctx.destination);
         this.music = this.ctx.createGain(); this.music.gain.value = 0.3; this.music.connect(this.out);
@@ -159,8 +168,31 @@ const Sound = {
         for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
         this.noiseBuf = b;
       }
-      if (this.ctx.state === 'suspended') this.ctx.resume();
+      if (this.ctx.state !== 'running') {
+        // iPhone: hay que reproducir algo dentro del toque para que Safari habilite el audio
+        try { const s = this.ctx.createBufferSource(); s.buffer = this.ctx.createBuffer(1, 1, 22050); s.connect(this.ctx.destination); s.start(0); } catch (e) { /* nada */ }
+        this.ctx.resume();
+      }
+      this.iosSilencio();
     } catch (e) { /* sin audio */ }
+  },
+  // iPhone con el botón de silencio puesto: un <audio> silencioso en loop hace que Safari
+  // trate la página como reproductor de música y deje sonar el juego
+  iosSilencio() {
+    if (this.tag && !this.tag.paused) return;
+    try {
+      if (!this.tag) {
+        const n = 4000, b = new ArrayBuffer(44 + n * 2), v = new DataView(b);
+        const w = (o, s) => { for (let i = 0; i < s.length; i++) v.setUint8(o + i, s.charCodeAt(i)); };
+        w(0, 'RIFF'); v.setUint32(4, 36 + n * 2, true); w(8, 'WAVEfmt '); v.setUint32(16, 16, true);
+        v.setUint16(20, 1, true); v.setUint16(22, 1, true); v.setUint32(24, 8000, true); v.setUint32(28, 16000, true);
+        v.setUint16(32, 2, true); v.setUint16(34, 16, true); w(36, 'data'); v.setUint32(40, n * 2, true);
+        this.tag = document.createElement('audio');
+        this.tag.src = URL.createObjectURL(new Blob([b], { type: 'audio/wav' }));
+        this.tag.loop = true; this.tag.setAttribute('playsinline', ''); this.tag.setAttribute('x-webkit-airplay', 'deny');
+      }
+      const pr = this.tag.play(); if (pr && pr.catch) pr.catch(() => {});
+    } catch (e) { /* nada */ }
   },
   toggleMute() {
     this.muted = !this.muted;

@@ -729,7 +729,7 @@ class TitleScene {
       const on = Trucos.inmortal, blink = this.trucoT > 0 && (this.f >> 2) % 2;
       txt(on ? 'TRUCO: VIDA INFINITA' : 'TRUCO DESACTIVADO', W / 2, 196, blink ? '#ffffff' : on ? '#2ecc71' : '#ff7675', 'center');
     }
-    if (!Sound.ctx && (this.f >> 4) % 2) txt('(TOCÁ UNA TECLA PARA EL SONIDO)', W / 2, 72, '#aaaaaa', 'center');
+    if ((!Sound.ctx || Sound.ctx.state !== 'running') && (this.f >> 4) % 2) txt('(TOCÁ UNA TECLA PARA EL SONIDO)', W / 2, 72, '#aaaaaa', 'center');
   }
   drawControls() {
     rect(0, 0, W, H, 'rgba(0,0,0,0.85)');
