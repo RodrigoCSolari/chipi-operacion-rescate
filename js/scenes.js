@@ -403,7 +403,7 @@ class Actor {
   goTo(x, y, speed) { this.tx = x; this.ty = y == null ? this.y : y; this.speed = speed; this.moving = true; }
   update() {
     if (this.bubbleT > 0) this.bubbleT--;
-    if (this.attach) { const a = this.attach; this.x = a.x + a.facing * 9; this.y = a.y + 1; this.z = 18; this.facing = a.facing; this.visible = a.visible; return; }
+    if (this.attach) { const a = this.attach; this.x = a.x + a.facing * 16; this.y = a.y + 1; this.z = 14; this.facing = a.facing; this.visible = a.visible; return; }
     if (!this.moving) return;
     const dx = this.tx - this.x, dy = this.ty - this.y, d = Math.hypot(dx, dy);
     if (d <= this.speed) { this.x = this.tx; this.y = this.ty; this.moving = false; return; }
@@ -415,11 +415,11 @@ class Actor {
     const sx = this.x - camX, sy = this.y - this.z;
     switch (this.type) {
       case 'person': drawPerson(sx, sy, this.facing, this.look, this.moving ? (this.walkPose || 'walk') : this.pose, f, { tool: this.tool, alpha: this.alpha, scale: this.scale }); break;
-      case 'dog': drawDog(sx, sy, this.facing, f, this.moving); break;
+      case 'dog': drawDog(sx, sy, this.facing, f, this.moving || !!this.attach, 1, this.attach ? null : this.bubbleT > 0 ? 'ladra' : this.accion); break; // si lo llevan, patalea // ladra mientras dice ¡GUAU!
       case 'car': drawCar(sx, sy, this.facing); break;
       case 'moto': drawMoto(sx, sy, this.facing, this.moving ? f : 0, this.riders); break;
     }
-    if (this.bubbleT > 0) bubbles.push({ x: sx, y: sy - (this.type === 'dog' ? 30 : PERSON_H + 2) * (this.scale || 1), text: this.bubble });
+    if (this.bubbleT > 0) bubbles.push({ x: sx, y: sy - (this.type === 'dog' ? 58 : PERSON_H + 2) * (this.scale || 1), text: this.bubble });
   }
 }
 
@@ -647,7 +647,7 @@ class GameOverScene {
   draw() {
     rect(0, 0, W, H, '#000000');
     txt('GAME OVER', W / 2, 80, '#ff7675', 'center', 24);
-    drawDog(W / 2, 150, 1, this.f, false, 1.6);
+    drawDog(W / 2, 150, 1, this.f, false, 1);
     txt('CHIPI TE ESPERA...', W / 2, 170, '#ffffff', 'center');
     if (this.f > 90 && (this.f >> 4) % 2) txt('APRETÁ ENTER', W / 2, 196, '#74b9e8', 'center');
   }
@@ -712,7 +712,7 @@ class TitleScene {
     txt('OPERACIÓN RESCATE', W / 2, 58, '#ffffff', 'center', 8);
     drawPerson(W / 2 - 112, 136, 1, LOOKS.juancho, 'idle', this.f, { tool: 'tijeras', scale: 1.25, guard: true });
     drawPerson(W / 2 + 112, 136, -1, LOOKS.mariano, 'idle', this.f + 9, { tool: 'maquina', scale: 1.25, guard: true });
-    drawDog(W / 2 - 8, 136, 1, this.f, false, 1.8);
+    drawDog(W / 2 - 8, 136, 1, this.f, false, 1);
     // retratos de los protagonistas (se iluminan según la opción elegida)
     const jOn = this.sel === 0 || this.sel === 2, mOn = this.sel === 1 || this.sel === 2;
     drawPortrait('juancho', 'big', 6, 146, jOn ? '#ffd32a' : '#555566');

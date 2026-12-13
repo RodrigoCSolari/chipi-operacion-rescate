@@ -69,7 +69,7 @@ js/retratos.js      retratos pixel art de Juancho y Mariano, generados a partir 
 js/cabezas.js       cabezas de Juancho y Mariano dibujadas píxel por píxel (con expresiones)
 js/art.js           el resto del pixel art (dibujado por código)
 js/art2.js          arte de los niveles 2 a 4: centro, Plaza de Mayo, Casa Rosada, salón, patrullero
-js/sprites.js       usa las hojas de sprites de Juancho y Mariano (js/sprites-data.js lo genera la herramienta)
+js/sprites.js       usa las hojas de sprites de Juancho, Mariano y Chipi (js/sprites-data.js lo genera la herramienta)
 assets/sprites/     hojas procesadas; en fuente/ están las originales (generadas con IA, fondo magenta)
 tools/sprites/      procesar.js: saca el fondo, encuentra los cuadros, los achica y arma la versión con camiseta
 js/entities.js      jugadores, enemigos, jefe, proyectiles, objetos, vecinos, Diego
@@ -92,6 +92,8 @@ JavaScript puro, sin dependencias ni compilación. Resolución nativa 320×224 (
 **Cambiar los sprites de un personaje:** reemplazar su PNG en `assets/sprites/fuente/` (hoja con fondo magenta, mirando a la derecha,
 filas: parado, caminar, piña, patada, arma, salto, golpe y caída, festejo) y correr
 `node --experimental-websocket tools/sprites/procesar.js` (necesita Node 20+ y Chrome). Si el salto quedó en otra posición, se ajusta en `SPRITE_SALTO` (`js/sprites.js`).
+La hoja de Chipi (`fuente/chipi.png`) lleva 4 filas: sentado, corriendo, ladrando y saltando. Ladra cuando dice «¡GUAU!» y salta en la pantalla de FIN.
+Los prompts para generar las hojas de los demás personajes están en el documento «Chipi: prompts de sprites para los demás personajes».
 
 ## Próximos pasos
 

@@ -2,7 +2,8 @@
 // =============================================================
 //  Sprites de los protagonistas (hojas generadas con IA y procesadas con tools/sprites/procesar.js).
 //  drawPerson() los usa cuando el "look" tiene `sprite`; si una pose no tiene cuadro
-//  (cargar un objeto, ir en la moto, escupir, sentarse) se sigue dibujando por código.
+//  (ir en la moto, escupir, sentarse) se sigue dibujando por código. Para cargar objetos
+//  se usa el cuadro del festejo (brazos arriba) con el objeto dibujado encima.
 // =============================================================
 const SPRITES = {};
 if (typeof SPRITES_DATA !== 'undefined' && typeof Image !== 'undefined') {
@@ -37,8 +38,26 @@ function spriteCuadro(nombre, F, pose, f) {
     case 'cheer': return F[7][Math.floor(f / 12) % 2];
     case 'summon': return F[7][1];
     case 'wave': return F[7][2];
+    // cargar un objeto (comida, caja, botella, tacho): los dos brazos arriba del festejo
+    case 'carry': return F[7][0];
+    case 'carryWalk': return F[7][Math.floor(f / 8) % 2];
   }
   return null;
+}
+// Chipi: filas 0 sentado (mueve la cola) · 1 corriendo · 2 ladrando · 3 saltando
+// accion: null (sentado o corriendo según `moving`), 'ladra' o 'salta'
+function drawSpriteDog(sx, sy, facing, f, moving, sc, accion) {
+  const s = SPRITES.chipi;
+  if (!s || !s.img.complete || !s.img.naturalWidth) return false;
+  const F = s.filas, ciclo = (r, v) => F[r][Math.floor(f / v) % F[r].length];
+  const fr = accion === 'salta' ? ciclo(3, 6) : accion === 'ladra' ? ciclo(2, 5) : moving ? ciclo(1, 4) : ciclo(0, 8);
+  if (!fr) return false;
+  ctx.save();
+  ctx.translate(Math.round(sx), Math.round(sy));
+  ctx.scale(facing * sc, sc);
+  ctx.drawImage(s.img, fr.x, fr.y, fr.w, fr.h, -fr.ax, -fr.ay, fr.w, fr.h);
+  ctx.restore();
+  return true;
 }
 function drawSprite(sx, sy, facing, L, pose, f, o) {
   const s = SPRITES[L.sprite];
@@ -53,7 +72,17 @@ function drawSprite(sx, sy, facing, L, pose, f, o) {
   ctx.scale(facing * sc, sc);
   if (o.alpha != null) ctx.globalAlpha = o.alpha;
   if (o.flash) ctx.filter = 'brightness(2.6)';
-  ctx.drawImage(img, fr.x, fr.y, fr.w, fr.h, -fr.ax, -(aire ? fr.h : fr.ay), fr.w, fr.h);
+  const carga = pose === 'carry' || pose === 'carryWalk';
+  const bob = pose === 'carryWalk' ? (Math.floor(f / 4) % 2 ? -1 : 0) : 0;
+  ctx.drawImage(img, fr.x, fr.y, fr.w, fr.h, -fr.ax, -(aire ? fr.h : fr.ay) + bob, fr.w, fr.h);
+  // el objeto que carga va arriba de las manos, dibujado igual que en el resto del juego
+  if (carga && o.tool && typeof drawTool === 'function') {
+    const parts = [];
+    const R = (x, y, w, h, c, no) => parts.push({ x, y, w, h, c, no });
+    const S = (x, y, w, h, c, g) => parts.push({ x, y, w, h, c, g, s: true, rc: true });
+    drawTool(R, S, o.tool, 0, -fr.ay + 4 + bob, false, f);
+    flushSilueta(parts);
+  }
   ctx.restore();
   return true;
 }

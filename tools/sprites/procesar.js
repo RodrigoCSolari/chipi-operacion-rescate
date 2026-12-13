@@ -13,6 +13,8 @@ const ROOT = path.resolve(__dirname, '..', '..');
 const PERSONAJES = [
   { nombre: 'juancho', club: 'sanlorenzo' },
   { nombre: 'mariano', club: 'boca' },
+  // Chipi: filas sentado, corriendo, ladrando, saltando. Sentado mide 58 px.
+  { nombre: 'chipi', alto: 58, perro: true },
 ];
 const ALTO = 72; // alto en píxeles del personaje parado (como el resto del juego)
 
@@ -46,7 +48,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     for (const p of PERSONAJES) {
       const src = `/assets/sprites/fuente/${p.nombre}.png`;
       if (!fs.existsSync(path.join(ROOT, src))) { console.log('falta', src); continue; }
-      await call('Page.navigate', { url: `http://127.0.0.1:${port}/tools/sprites/procesar.html?src=${src}&club=${p.club}&alto=${ALTO}` });
+      await call('Page.navigate', { url: `http://127.0.0.1:${port}/tools/sprites/procesar.html?src=${src}&club=${p.club || ''}&alto=${p.alto || ALTO}${p.perro ? '&perro=1' : ''}` });
       let r = null;
       for (let i = 0; i < 240 && !r; i++) {
         await sleep(500);

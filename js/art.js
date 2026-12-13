@@ -675,7 +675,9 @@ function drawTool(R, S, kind, hx, hy, atk, f) {
 // ---------------------------------------------------------------
 //  CHIPI
 // ---------------------------------------------------------------
-function drawDog(sx, sy, facing, f, moving, sc = 1) {
+function drawDog(sx, sy, facing, f, moving, sc = 1, accion = null) {
+  // Chipi con la hoja de sprites (js/sprites.js); si no cargó, se dibuja por código
+  if (typeof drawSpriteDog === 'function' && drawSpriteDog(sx, sy, facing, f, moving, sc, accion)) return;
   const c = CHIPI_COLORES;
   ctx.save();
   ctx.translate(Math.round(sx), Math.round(sy));

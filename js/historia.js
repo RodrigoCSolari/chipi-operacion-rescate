@@ -47,9 +47,10 @@ const _drawProp2 = drawProp2;
 drawProp2 = function (kind, sx, sy, f) {
   if (kind === 'jaula') {
     if (!LEVEL_FINAL.chipiLibre) drawDog(sx, sy - 2, -1, f, false, 1);
-    rect(sx - 22, sy - 40, 44, 3, '#7f8c8d'); rect(sx - 22, sy - 2, 44, 3, '#7f8c8d');
-    for (let i = 0; i <= 44; i += 6) rect(sx - 22 + i, sy - 40, 2, 40, LEVEL_FINAL.chipiLibre && i > 20 ? 'rgba(0,0,0,0)' : '#95a5a6');
-    if (!LEVEL_FINAL.chipiLibre && (f >> 5) % 4 === 0) drawBubble(sx, sy - 46, 'GUAU...');
+    // jaula de 66 x 68 (Chipi sentado mide 58 de alto)
+    rect(sx - 33, sy - 68, 66, 3, '#7f8c8d'); rect(sx - 33, sy - 2, 66, 3, '#7f8c8d');
+    for (let i = 0; i <= 64; i += 8) rect(sx - 33 + i, sy - 68, 2, 68, LEVEL_FINAL.chipiLibre && i > 30 ? 'rgba(0,0,0,0)' : '#95a5a6');
+    if (!LEVEL_FINAL.chipiLibre && (f >> 5) % 4 === 0) drawBubble(sx, sy - 74, 'GUAU...');
     return;
   }
   _drawProp2(kind, sx, sy, f);
@@ -449,7 +450,7 @@ class EndScene {
     drawBackground(LEVEL1, 0, this.f);
     drawPerson(70, 152, 1, LOOKS.juancho, 'cheer', this.f, {});
     drawPerson(98, 160, 1, LOOKS.mariano, 'cheer', this.f + 7, {});
-    drawDog(124, 166, 1, this.f, false, 1);
+    drawDog(124, 166, 1, this.f, false, 1, 'salta'); // pantalla de FIN: Chipi salta de contento
     const a = Math.min(1, this.f / 60);
     ctx.save(); ctx.globalAlpha = a;
     rect(0, 166, W, 58, 'rgba(0,0,0,0.7)');
