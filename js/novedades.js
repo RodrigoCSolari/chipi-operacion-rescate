@@ -178,12 +178,12 @@ const CAMISETAS = {
   mariano: {
     club: 'BOCA', nombre: 'MARIANO, CON LA DE BOCA', grito: '¡DALE BOCA!', col: '#f6c90e', c1: '#f6c90e', c2: '#1d3f9a',
     aura1: 'rgba(246,201,14,0.30)', aura2: 'rgba(29,63,154,0.30)',
-    look: Object.assign({}, LOOKS.mariano, { remera: '#1d3f9a', franja: '#f6c90e', shorts: true, pantalon: '#1d3f9a', medias: '#1d3f9a', mangas: false }),
+    look: Object.assign({}, LOOKS.mariano, { remera: '#1d3f9a', franja: '#f6c90e', shorts: true, pantalon: '#1d3f9a', medias: '#1d3f9a', mangas: false, spriteClub: true }),
   },
   juancho: {
     club: 'SAN LORENZO', nombre: 'JUANCHO, CON LA DE SAN LORENZO', grito: '¡VAMOS CICLÓN!', col: '#ff6b6b', c1: '#e74c3c', c2: '#2e4fb3',
     aura1: 'rgba(231,76,60,0.30)', aura2: 'rgba(46,79,179,0.30)',
-    look: Object.assign({}, LOOKS.juancho, { remera: '#1f3a93', remera2: '#c0392b', stripes: true, shorts: true, pantalon: '#1f3a93', medias: '#1f3a93', mangas: false }),
+    look: Object.assign({}, LOOKS.juancho, { remera: '#1f3a93', remera2: '#c0392b', stripes: true, shorts: true, pantalon: '#1f3a93', medias: '#1f3a93', mangas: false, spriteClub: true }),
   },
 };
 

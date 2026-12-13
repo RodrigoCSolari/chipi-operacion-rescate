@@ -171,6 +171,8 @@ function partsK(parts, k) {
 const ANGRY_POSES = new Set(['punch', 'punch2', 'uppercut', 'kick', 'weapon', 'windup', 'jumpkick', 'push', 'pushWalk', 'spit']);
 
 function drawPerson(sx, sy, facing, L, pose, f, o = {}) {
+  // protagonistas con hoja de sprites (js/sprites.js)
+  if (L.sprite && !o.noSprite && typeof drawSprite === 'function' && drawSprite(sx, sy, facing, L, pose, f, o)) return;
   const sc = o.scale || 1;
   ctx.save();
   ctx.translate(Math.round(sx), Math.round(sy));

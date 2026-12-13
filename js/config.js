@@ -44,7 +44,7 @@ const LOOKS = {
   // tatuajes a color en los brazos y flor en el cuello, arito, cadenita.
   // Uniforme del salón (igual para los dos): remera blanca de manga corta y pantalón de vestir beige.
   juancho: {
-    cabeza: 'juancho',
+    cabeza: 'juancho', sprite: 'juancho',
     piel: '#ecbf9c', pelo: '#2a211c', hair: 'crop', cropAlto: 2, barba: '#4a3a30', barbaTipo: 'recortada',
     redondos: { marco: '#2c2c33', lente: '#0d0d10' }, aro: '#d4af37', cadenita: true,
     tatuajes: 'color', tatCuello: true, tatCara: true,
@@ -54,7 +54,7 @@ const LOOKS = {
   // aritos, tatuajes en brazos, cuello y sien; zapatillas de futsal blancas con punta azul y suela de goma.
   // Uniforme del salón: remera blanca de manga corta y pantalón de vestir beige.
   mariano: {
-    cabeza: 'mariano',
+    cabeza: 'mariano', sprite: 'mariano',
     piel: '#d9a47c', pelo: '#16110e', hair: 'crop', cropAlto: 3, cropFlequillo: true, cejasGruesas: true,
     barba: '#1e1612', barbaTipo: 'recortada', aro: '#e0e0e0', tatuajes: 'tinta', tatCuello: true, tatSien: true,
     build: 'fornido', remera: '#f4f4f0', pantalon: '#cdb48c', zapas: '#f4f4f4', zapasPunta: '#2f6fd6', suela: '#c8742c',
