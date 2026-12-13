@@ -5,7 +5,7 @@
 const W = 320, H = 224; // resolución nativa (similar a Sega Genesis)
 const canvas = document.getElementById('game');
 canvas.width = W; canvas.height = H;
-const ctx = canvas.getContext('2d');
+let ctx = canvas.getContext('2d'); // "let": el arte a veces dibuja en un lienzo aparte (cabezas agrandadas)
 ctx.imageSmoothingEnabled = false;
 
 function resize() {

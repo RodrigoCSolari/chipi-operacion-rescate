@@ -7,7 +7,7 @@
 // =============================================================
 const OUTLINE = '#140c14';
 const GY = 126;        // línea donde terminan las fachadas y empieza la vereda
-const PERSON_H = 66;   // alto aproximado de una persona (globos de diálogo, indicadores)
+const PERSON_H = 74;   // alto aproximado de una persona con la cabeza grande (globos de diálogo, indicadores)
 
 // Dibuja una lista de partes con contorno oscuro.
 //   g  = grupo: partes consecutivas con el mismo g comparten un solo contorno (siluetas compuestas)
@@ -25,12 +25,44 @@ function flush(parts) {
     i = j;
   }
 }
+// redondeo de una pieza: 2 píxeles en las piezas grandes (más "dibujo animado"), 1 en las chicas
+const roundOf = (p) => (p.rc && p.w > 2 && p.h > 2 ? (p.w >= 7 && p.h >= 7 ? 2 : 1) : 0);
+// rectángulo con las esquinas recortadas en escalera (ins = recorte de cada fila desde la punta)
+function cutRect(x, y, w, h, ins) {
+  const n = Math.min(ins.length, Math.floor(h / 2));
+  ctx.fillRect(x, y + n, w, h - 2 * n);
+  for (let i = 0; i < n; i++) {
+    const k = Math.min(ins[i], Math.floor(w / 2));
+    ctx.fillRect(x + k, y + i, w - 2 * k, 1); ctx.fillRect(x + k, y + h - 1 - i, w - 2 * k, 1);
+  }
+}
 function outlinePart(p) {
   if (p.img) return;
   ctx.fillStyle = OUTLINE;
   if (p.r) { ctx.beginPath(); ctx.arc(p.x, p.y, p.r + 1, 0, Math.PI * 2); ctx.fill(); return; }
-  if (p.rc && p.w > 2 && p.h > 2) { ctx.fillRect(p.x - 1, p.y, p.w + 2, p.h); ctx.fillRect(p.x, p.y - 1, p.w, p.h + 2); }
-  else ctx.fillRect(p.x - 1, p.y - 1, p.w + 2, p.h + 2);
+  const r = roundOf(p);
+  cutRect(p.x - 1, p.y - 1, p.w + 2, p.h + 2, r === 2 ? [2, 1] : r === 1 ? [1] : []);
+}
+// Contorno grueso de toda la silueta (estilo arcade de dibujo animado): se dibuja una vez,
+// debajo de todo, 1 píxel más afuera que el contorno de cada pieza.
+const _siluetas = new WeakMap();
+function siluetaDe(img) {
+  let c = _siluetas.get(img);
+  if (c) return c;
+  c = document.createElement('canvas'); c.width = img.width; c.height = img.height;
+  const g = c.getContext('2d'); g.drawImage(img, 0, 0); g.globalCompositeOperation = 'source-in'; g.fillStyle = OUTLINE; g.fillRect(0, 0, c.width, c.height);
+  _siluetas.set(img, c); return c;
+}
+function flushSilueta(parts) {
+  ctx.fillStyle = OUTLINE;
+  for (const p of parts) {
+    if (p.no || p.c === 'transparent') continue;
+    if (p.img) { const s = siluetaDe(p.img); for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) ctx.drawImage(s, p.x + dx, p.y + dy); continue; }
+    if (p.r) { ctx.beginPath(); ctx.arc(p.x, p.y, p.r + 2, 0, Math.PI * 2); ctx.fill(); continue; }
+    const r = roundOf(p);
+    cutRect(p.x - 2, p.y - 2, p.w + 4, p.h + 4, r === 2 ? [3, 1] : r === 1 ? [2, 1] : [1]);
+  }
+  flush(parts);
 }
 function fillPart(p) {
   if (p.img) { ctx.drawImage(p.img, p.x, p.y); return; }
@@ -47,10 +79,15 @@ function fillPart(p) {
       ctx.fillStyle = shade(p.c, 1.3); ctx.fillRect(p.x + sw, p.y, p.w - sw - 1, 1); ctx.fillRect(p.x + p.w - 1, p.y + 1, 1, Math.max(1, Math.round(p.h * 0.5)));
     }
   }
-  if (p.rc && p.w > 2 && p.h > 2) {
+  const r = roundOf(p);
+  if (r) {
     ctx.fillStyle = OUTLINE;
-    ctx.fillRect(p.x, p.y, 1, 1); ctx.fillRect(p.x + p.w - 1, p.y, 1, 1);
-    ctx.fillRect(p.x, p.y + p.h - 1, 1, 1); ctx.fillRect(p.x + p.w - 1, p.y + p.h - 1, 1, 1);
+    const X = p.x, Y = p.y, X2 = p.x + p.w - 1, Y2 = p.y + p.h - 1;
+    ctx.fillRect(X, Y, 1, 1); ctx.fillRect(X2, Y, 1, 1); ctx.fillRect(X, Y2, 1, 1); ctx.fillRect(X2, Y2, 1, 1);
+    if (r === 2) { // esquina más redonda
+      ctx.fillRect(X + 1, Y, 1, 1); ctx.fillRect(X, Y + 1, 1, 1); ctx.fillRect(X2 - 1, Y, 1, 1); ctx.fillRect(X2, Y + 1, 1, 1);
+      ctx.fillRect(X + 1, Y2, 1, 1); ctx.fillRect(X, Y2 - 1, 1, 1); ctx.fillRect(X2 - 1, Y2, 1, 1); ctx.fillRect(X2, Y2 - 1, 1, 1);
+    }
   }
 }
 function rect(x, y, w, h, c) { ctx.fillStyle = c; ctx.fillRect(Math.round(x), Math.round(y), w, h); }
@@ -168,12 +205,13 @@ function drawPerson(sx, sy, facing, L, pose, f, o = {}) {
     if (L.barba && (L.barbaTipo || 'completa') !== 'bigote') R(-26 - wd, -14, 6, 5, L.barba, true);
     R(-28 - wd, -8, 3, 1, '#111111', true); R(-28 - wd, -5, 3, 1, '#111111', true); // ojos cerrados
     S(-12, -5, 16, aw, longSleeve ? shirt : skin); S(4, -6, 6, 6, skin);
-    flush(parts); ctx.restore(); return;
+    flushSilueta(parts); ctx.restore(); return;
   }
 
   let bob = 0, lean = 0, aB = 'bent', aF = 'bent', legs = 'stand', hl = 0, walkA = 0;
-  const walkPh = Math.floor(f / 7) % 4;
-  const doWalk = () => { legs = 'walk'; walkA = [4, 0, -4, 0][walkPh]; bob = walkPh % 2 ? -1 : 0; };
+  // caminata de 8 cuadros: las piernas van y vienen y el cuerpo sube cuando pasan juntas
+  const walkPh = Math.floor(f / 4) % 8;
+  const doWalk = () => { legs = 'walk'; walkA = [0, 2, 4, 2, 0, -2, -4, -2][walkPh]; bob = Math.abs(walkA) <= 2 ? -1 : 0; };
   switch (pose) {
     case 'stand': aB = aF = 'down'; bob = Math.floor(f / 30) % 2; break;
     case 'idle': bob = Math.floor(f / 24) % 2; legs = o.guard ? 'stance' : 'stand'; break;
@@ -355,6 +393,7 @@ function drawPerson(sx, sy, facing, L, pose, f, o = {}) {
   R(tx + 3, tY, tw - 4, 1, 'rgba(255,255,255,0.22)', true);
 
   // ---------- cabeza ----------
+  const headStart = parts.length;
   if (L.cabeza && typeof CABEZAS !== 'undefined' && CABEZAS[L.cabeza]) {
     // cabeza dibujada a mano (pixmap), con la expresión que corresponde
     const set = CABEZAS[L.cabeza];
@@ -482,13 +521,97 @@ function drawPerson(sx, sy, facing, L, pose, f, o = {}) {
   }
 
   } // fin cabeza procedural
+  // cabeza grande, de caricatura: se agranda 1,5 veces con un escalado especial para pixel art
+  if (CABEZA_GRANDE > 1 && !o.noBigHead) {
+    const hp = parts.splice(headStart);
+    const big = cabezaGrande(hp, hx + 7, hy + 16);
+    if (big) parts.push(big); else parts.push(...hp);
+  }
 
   // brazo de adelante + herramienta
   const hand = arm(aF, tx + tw - 7, tY + 2, true, (aF === 'down') ? -swing : 0);
   if (o.tool) drawTool(R, S, o.tool, hand[0], hand[1], o.toolAttack, f);
 
-  flush(parts);
+  flushSilueta(parts);
   ctx.restore();
+}
+
+// ---------------------------------------------------------------
+//  CABEZAS GRANDES (proporciones de caricatura, como los arcades de dibujos animados)
+//  La cabeza se dibuja aparte, se agranda con Scale3x (escalado para pixel art que
+//  redondea las diagonales en vez de pixelarlas) y se reduce a 1,5x. Se guarda en caché.
+// ---------------------------------------------------------------
+const CABEZA_GRANDE = 1.5;
+const _cabezasGrandes = new Map(), _imgIds = new WeakMap();
+let _imgN = 0;
+const imgId = (im) => { let k = _imgIds.get(im); if (!k) _imgIds.set(im, (k = ++_imgN)); return k; };
+function cabezaGrande(hp, ax, ay) {
+  if (!hp.length) return null;
+  let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+  for (const p of hp) {
+    const px = p.img ? p.x : p.r ? p.x - p.r : p.x, py = p.img ? p.y : p.r ? p.y - p.r : p.y;
+    const pw = p.img ? p.img.width : p.r ? p.r * 2 : p.w, ph = p.img ? p.img.height : p.r ? p.r * 2 : p.h;
+    x0 = Math.min(x0, px - 2); y0 = Math.min(y0, py - 2); x1 = Math.max(x1, px + pw + 2); y1 = Math.max(y1, py + ph + 2);
+  }
+  x0 = Math.floor(x0); y0 = Math.floor(y0); x1 = Math.ceil(x1); y1 = Math.ceil(y1);
+  const key = hp.map((p) => (p.img ? 'i' + imgId(p.img) + ',' + (p.x - x0) + ',' + (p.y - y0)
+    : (p.x - x0) + ',' + (p.y - y0) + ',' + p.w + ',' + p.h + ',' + (p.r || '') + ',' + p.c + ',' + (p.g || '') + (p.s ? 's' : '') + (p.rc ? 'r' : '') + (p.no ? 'n' : ''))).join(';');
+  let img = _cabezasGrandes.get(key);
+  if (!img) {
+    const off = document.createElement('canvas'); off.width = x1 - x0; off.height = y1 - y0;
+    const og = off.getContext('2d'); if (!og || !og.getImageData) return null;
+    const prev = ctx;
+    try { ctx = og; ctx.translate(-x0, -y0); flush(hp); } finally { ctx = prev; }
+    img = escala15(off);
+    if (!img) return null;
+    if (_cabezasGrandes.size > 800) _cabezasGrandes.clear();
+    _cabezasGrandes.set(key, img);
+  }
+  const k = CABEZA_GRANDE;
+  return { img, x: Math.round(ax - (ax - x0) * k), y: Math.round(ay - (ay - y0) * k) };
+}
+// Scale3x (AdvMAME3x) y después se toma 1 de cada 2 píxeles → 1,5x con bordes suaves
+function escala15(src) {
+  const w = src.width, h = src.height;
+  let d; try { d = src.getContext('2d').getImageData(0, 0, w, h).data; } catch (e) { return null; }
+  const P = (x, y) => {
+    x = x < 0 ? 0 : x >= w ? w - 1 : x; y = y < 0 ? 0 : y >= h ? h - 1 : y;
+    const i = (y * w + x) * 4;
+    return d[i + 3] < 128 ? 0 : (0x1000000 | (d[i] << 16) | (d[i + 1] << 8) | d[i + 2]);
+  };
+  const W3 = w * 3, s = new Int32Array(W3 * h * 3);
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const A = P(x - 1, y - 1), B = P(x, y - 1), C = P(x + 1, y - 1), D = P(x - 1, y), E = P(x, y), F = P(x + 1, y), G = P(x - 1, y + 1), Hh = P(x, y + 1), I = P(x + 1, y + 1);
+    let e = [E, E, E, E, E, E, E, E, E];
+    if (B !== Hh && D !== F) {
+      e = [
+        D === B ? D : E,
+        (D === B && E !== C) || (B === F && E !== A) ? B : E,
+        B === F ? F : E,
+        (D === B && E !== G) || (D === Hh && E !== A) ? D : E,
+        E,
+        (B === F && E !== I) || (Hh === F && E !== C) ? F : E,
+        D === Hh ? D : E,
+        (D === Hh && E !== I) || (Hh === F && E !== G) ? Hh : E,
+        Hh === F ? F : E,
+      ];
+    }
+    const o = (y * 3) * W3 + x * 3;
+    s[o] = e[0]; s[o + 1] = e[1]; s[o + 2] = e[2];
+    s[o + W3] = e[3]; s[o + W3 + 1] = e[4]; s[o + W3 + 2] = e[5];
+    s[o + 2 * W3] = e[6]; s[o + 2 * W3 + 1] = e[7]; s[o + 2 * W3 + 2] = e[8];
+  }
+  const ow = Math.floor(w * 1.5), oh = Math.floor(h * 1.5);
+  const out = document.createElement('canvas'); out.width = ow; out.height = oh;
+  const og = out.getContext('2d'), im = og.createImageData(ow, oh), od = im.data;
+  for (let j = 0; j < oh; j++) for (let i = 0; i < ow; i++) {
+    const v = s[(j * 2) * W3 + i * 2];
+    if (!v) continue;
+    const q = (j * ow + i) * 4;
+    od[q] = (v >> 16) & 255; od[q + 1] = (v >> 8) & 255; od[q + 2] = v & 255; od[q + 3] = 255;
+  }
+  og.putImageData(im, 0, 0);
+  return out;
 }
 
 // Dígitos de 3x5 para el número de la camiseta
