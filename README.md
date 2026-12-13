@@ -69,7 +69,7 @@ js/retratos.js      retratos pixel art de Juancho y Mariano, generados a partir 
 js/cabezas.js       cabezas de Juancho y Mariano dibujadas píxel por píxel (con expresiones)
 js/art.js           el resto del pixel art (dibujado por código)
 js/art2.js          arte de los niveles 2 a 4: centro, Plaza de Mayo, Casa Rosada, salón, patrullero
-js/sprites.js       usa las hojas de sprites de Juancho, Mariano y Chipi (js/sprites-data.js lo genera la herramienta)
+js/sprites.js       usa las hojas de sprites (Juancho, Mariano, Chipi, vendedor de cursos); SPRITE_MAPAS dice qué fila usa cada pose
 assets/sprites/     hojas procesadas; en fuente/ están las originales (generadas con IA, fondo magenta)
 tools/sprites/      procesar.js: saca el fondo, encuentra los cuadros, los achica y arma la versión con camiseta
 js/entities.js      jugadores, enemigos, jefe, proyectiles, objetos, vecinos, Diego

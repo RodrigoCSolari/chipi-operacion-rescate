@@ -15,6 +15,8 @@ const PERSONAJES = [
   { nombre: 'mariano', club: 'boca' },
   // Chipi: filas sentado, corriendo, ladrando, saltando. Sentado mide 58 px.
   { nombre: 'chipi', alto: 58, perro: true },
+  // enemigos (sin camiseta). Las filas de cada uno se conectan en SPRITE_MAPAS (js/sprites.js)
+  { nombre: 'vendedor' },
 ];
 const ALTO = 72; // alto en píxeles del personaje parado (como el resto del juego)
 

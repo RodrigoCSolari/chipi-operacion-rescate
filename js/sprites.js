@@ -20,7 +20,26 @@ const SPRITE_SALTO = {
   juancho: { jump: [5, 2], jumpkick: [5, 3] },
   mariano: { jump: [5, 4], jumpkick: [5, 5] },
 };
+// Enemigos y demás personajes: qué cuadro usa cada pose.
+//   [fila, cuadro]  · [fila, 'ciclo', cuadros por imagen] · [fila, 'ult'] (último de la fila)
+// Las poses que no están en el mapa usan 'idle', así nunca vuelve el dibujo viejo.
+const SPRITE_MAPAS = {
+  // filas: parado · caminar · laptop y gestos · pulgares · tirar la laptop · golpe y caída · festejo
+  vendedor: {
+    idle: [0, 'ciclo', 10], walk: [1, 'ciclo', 4], punch: [2, 1], punch2: [2, 1], push: [2, 1],
+    windup: [4, 0], weapon: [4, 2], kick: [3, 0], hurt: [5, 'ciclo', 8, 2], down: [5, 'ult'],
+    cheer: [6, 'ciclo', 12], wave: [2, 3],
+  },
+};
+function cuadroDeMapa(M, F, pose, f) {
+  const e = M[pose] || M.idle, fila = F[e[0]];
+  if (!fila) return null;
+  if (e[1] === 'ult') return fila[fila.length - 1];
+  if (e[1] === 'ciclo') return fila[Math.floor(f / e[2]) % (e[3] || fila.length)];
+  return fila[Math.min(e[1], fila.length - 1)];
+}
 function spriteCuadro(nombre, F, pose, f) {
+  if (SPRITE_MAPAS[nombre]) return cuadroDeMapa(SPRITE_MAPAS[nombre], F, pose, f);
   const ciclo = (r, v) => F[r][Math.floor(f / v) % F[r].length];
   const ult = (r) => F[r][F[r].length - 1];
   const salto = SPRITE_SALTO[nombre] || {};
