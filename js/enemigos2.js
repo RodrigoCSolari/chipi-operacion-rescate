@@ -85,6 +85,8 @@ Object.assign(ENEMY_TYPES, {
     lines2: ['¡AJUSTE!', '¡MOTOSIERRA!', '¡AFUERA, AFUERA, AFUERA!', '¡NO HAY PLATA!', '¡LES VOY A RECORTAR TODO!'],
   },
 });
+// hojas de sprites generadas con IA (js/sprites.js)
+for (const n of ['politico', 'funcionario', 'operador', 'guardaespaldas']) ENEMY_TYPES[n].look.sprite = n;
 
 // ---------- proyectiles de los enemigos nuevos ----------
 const _enemyFire = Enemy.prototype.fire;

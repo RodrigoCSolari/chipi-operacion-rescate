@@ -20,6 +20,11 @@ const PERSONAJES = [
   { nombre: 'estafador' },
   { nombre: 'patovica' },
   { nombre: 'transito' },
+  { nombre: 'guru' },
+  { nombre: 'politico' },
+  { nombre: 'funcionario' },
+  { nombre: 'operador' },
+  { nombre: 'guardaespaldas' },
 ];
 const ALTO = 72; // alto en píxeles del personaje parado (como el resto del juego)
 

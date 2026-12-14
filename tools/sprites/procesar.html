@@ -70,9 +70,29 @@ async function procesar() {
   // cada mancha grande es un cuadro; las chicas (chispas, el movimiento de las tijeras) van al cuadro más cercano.
   // Cada cuadro se queda sólo con SUS manchas, así no se cuela un pedazo del vecino.
   comps.forEach((c, i) => (c.id = i));
-  const grandes = comps.filter((c) => c.n > 2500);
+  // "grande" respecto de la hoja (las hojas chicas tienen cuadros de menos píxeles)
+  const mayor = Math.max(...comps.map((c) => c.n));
+  const grandes = comps.filter((c) => c.n > Math.min(2500, mayor * 0.2));
   const med = grandes.map((c) => c.n).sort((a, b) => a - b)[grandes.length >> 1] || 0;
-  const frames = grandes.filter((c) => c.n >= med * 0.35).map((c) => Object.assign({}, c, { ids: new Set([c.id]), cx: (c.x0 + c.x1) / 2 }));
+  let frames = grandes.filter((c) => c.n >= med * 0.35).map((c) => Object.assign({}, c, { ids: new Set([c.id]), cx: (c.x0 + c.x1) / 2 }));
+  // dos dibujos que se tocan (dos cuerpos tirados pegados) salen como una mancha muy ancha:
+  // se corta por la columna con menos píxeles cerca del medio
+  const anchos = frames.map((f) => f.x1 - f.x0 + 1).sort((a, b) => a - b), medW = anchos[anchos.length >> 1] || 1;
+  frames = frames.flatMap((f) => {
+    const w = f.x1 - f.x0 + 1;
+    if (PERRO || w < medW * 2.2) return [f];
+    let corte = -1, menos = 1e9;
+    for (let x = f.x0 + Math.round(w * 0.3); x <= f.x0 + Math.round(w * 0.7); x++) {
+      let n = 0; for (let y = f.y0; y <= f.y1; y++) if (lab[y * W + x] === f.id) n++;
+      if (n < menos) { menos = n; corte = x; }
+    }
+    const mitad = (xa, xb) => {
+      let y0 = 1e9, y1 = -1;
+      for (let y = f.y0; y <= f.y1; y++) for (let x = xa; x <= xb; x++) if (lab[y * W + x] === f.id) { if (y < y0) y0 = y; if (y > y1) y1 = y; }
+      return Object.assign({}, f, { x0: xa, x1: xb, y0, y1, cx: (xa + xb) / 2, ids: new Set([f.id]) });
+    };
+    return [mitad(f.x0, corte), mitad(corte + 1, f.x1)];
+  });
   const dist = (a, b) => Math.max(0, a.x0 - b.x1, b.x0 - a.x1) + Math.max(0, a.y0 - b.y1, b.y0 - a.y1);
   for (const c of comps) {
     if (c.n < 12 || frames.some((f) => f.id === c.id)) continue;

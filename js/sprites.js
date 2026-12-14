@@ -50,6 +50,36 @@ const SPRITE_MAPAS = {
     kick: [3, 2], windup: [4, 0], weapon: [4, 1], jump: [5, 1], jumpkick: [5, 1],
     hurt: [6, 'ciclo', 8, 2], down: [6, 'ult'], cheer: [7, 'ciclo', 12], wave: [7, 2],
   },
+  // Gurú: fila 4 embestida (pose 'dash'), fila 5 tirar cursos y patada voladora.
+  // Los cursos que vuelan los dibuja el juego: al soltar usa la piña (mano vacía).
+  guru: {
+    idle: [0, 'ciclo', 10], walk: [1, 'ciclo', 4], punch: [2, 2], punch2: [2, 1], push: [2, 2],
+    kick: [3, 1], windup: [5, 0], weapon: [2, 2], dash: [4, 'ciclo', 5], jump: [5, 3], jumpkick: [5, 4],
+    hurt: [6, 'ciclo', 8, 2], down: [6, 'ult'], cheer: [7, 'ciclo', 12], wave: [7, 1],
+  },
+  // filas: parado · caminar · piña · patada · especial · salto · golpe y caída · burla
+  politico: {
+    idle: [0, 'ciclo', 10], walk: [1, 'ciclo', 4], punch: [2, 2], punch2: [2, 1], push: [2, 2],
+    kick: [3, 1], windup: [4, 0], weapon: [4, 1], jump: [5, 1], jumpkick: [5, 2],
+    hurt: [6, 'ciclo', 8, 2], down: [6, 'ult'], cheer: [7, 'ciclo', 12], wave: [7, 0],
+  },
+  funcionario: {
+    idle: [0, 'ciclo', 10], walk: [1, 'ciclo', 4], punch: [2, 2], punch2: [2, 1], push: [2, 2],
+    kick: [3, 1], windup: [4, 0], weapon: [4, 1], jump: [5, 1], jumpkick: [5, 2],
+    hurt: [6, 'ciclo', 8, 2], down: [6, 'ult'], cheer: [7, 'ciclo', 12], wave: [7, 0],
+  },
+  // operador: la burla es hablar por teléfono (pide refuerzos); el especial es una barrida
+  operador: {
+    idle: [0, 'ciclo', 10], walk: [1, 'ciclo', 4], punch: [2, 2], punch2: [2, 1], push: [2, 2],
+    kick: [3, 1], windup: [2, 0], weapon: [4, 1], jump: [5, 1], jumpkick: [4, 1],
+    hurt: [6, 'ciclo', 8, 2], down: [6, 'ult'], cheer: [7, 'ciclo', 12], wave: [7, 1],
+  },
+  // guardaespaldas: la patada es el empujón con las palmas; antes de pegar levanta los brazos
+  guardaespaldas: {
+    idle: [0, 'ciclo', 10], walk: [1, 'ciclo', 4], punch: [2, 2], punch2: [2, 1], push: [3, 2],
+    kick: [3, 2], windup: [4, 0], weapon: [4, 2], jump: [5, 1], jumpkick: [5, 2],
+    hurt: [6, 'ciclo', 8, 2], down: [6, 'ult'], cheer: [7, 'ciclo', 12], wave: [7, 1],
+  },
 };
 // poses que ninguna hoja tiene (ir en moto, sentarse, escupir): se dibujan por código
 const POSES_SIN_HOJA = ['ride', 'sit', 'spit'];

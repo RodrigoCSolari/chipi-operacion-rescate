@@ -58,7 +58,7 @@ const ENEMY_TYPES = {
 };
 ENEMY_TYPES.transito.look.remera = '#ecf0f1';
 // hojas de sprites generadas con IA (js/sprites.js)
-for (const n of ['vendedor', 'estafador', 'patovica', 'transito']) ENEMY_TYPES[n].look.sprite = n;
+for (const n of ['vendedor', 'estafador', 'patovica', 'transito', 'guru']) ENEMY_TYPES[n].look.sprite = n;
 ENEMY_TYPES.transito.look.vestColor = '#d4ff3a';
 ENEMY_TYPES.transito.look.mangas = true;
 
@@ -72,7 +72,7 @@ const RANGED = { pose: 'weapon', dur: 26, a0: 99, a1: -1, proj: 'laptop', projFr
 const CONO_THROW = { pose: 'punch', dur: 24, a0: 99, a1: -1, proj: 'cono', projFrame: 12, windup: 10 };
 const BOSS_PUNCH = { pose: 'punch', dur: 26, a0: 12, a1: 15, dmg: 11, reach: 28 };
 const BOSS_THROW = { pose: 'weapon', dur: 44, a0: 99, a1: -1, proj: 'cursos', projFrame: 18, windup: 18 };
-const BOSS_DASH = { pose: 'weapon', dur: 56, a0: 16, a1: 42, dmg: 13, reach: 26, knock: true, dash: 4, windup: 16, sfx: 'swing' };
+const BOSS_DASH = { pose: 'dash', dur: 56, a0: 16, a1: 42, dmg: 13, reach: 26, knock: true, dash: 4, windup: 16, sfx: 'swing' };
 
 // =============================================================
 class Fighter {
