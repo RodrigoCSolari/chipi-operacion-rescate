@@ -28,6 +28,12 @@ async function procesar() {
   const mag = (i) => Math.min(d[i], d[i + 2]) - d[i + 1];
   const keep = new Uint8Array(W * H);
   for (let p = 0; p < W * H; p++) keep[p] = mag(p * 4) < 70 ? 1 : 0;
+  // líneas de grilla (si la hoja las trae): filas o columnas casi enteras sin fondo → fondo
+  const fueraFila = [], fueraCol = [];
+  for (let y = 0; y < H; y++) { let n = 0; for (let x = 0; x < W; x++) n += keep[y * W + x]; if (n > W * 0.92) fueraFila.push(y); }
+  for (let x = 0; x < W; x++) { let n = 0; for (let y = 0; y < H; y++) n += keep[y * W + x]; if (n > H * 0.92) fueraCol.push(x); }
+  for (const y of fueraFila) for (let dy = -1; dy <= 1; dy++) if (y + dy >= 0 && y + dy < H) for (let x = 0; x < W; x++) keep[(y + dy) * W + x] = 0;
+  for (const x of fueraCol) for (let dx = -1; dx <= 1; dx++) if (x + dx >= 0 && x + dx < W) for (let y = 0; y < H; y++) keep[y * W + x + dx] = 0;
   // borde rosado pegado al fondo → color de contorno
   for (let y = 1; y < H - 1; y++) for (let x = 1; x < W - 1; x++) {
     const p = y * W + x; if (!keep[p]) continue;

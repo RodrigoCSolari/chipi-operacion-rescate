@@ -20,6 +20,8 @@ const SPRITE_SALTO = {
   juancho: { jump: [5, 2], jumpkick: [5, 3] },
   mariano: { jump: [5, 4], jumpkick: [5, 5] },
 };
+// Dónde va el objeto que cargan, respecto de la cabeza: [adelante, abajo] en píxeles (sobre la palma)
+const SPRITE_MANO_CARGA = { juancho: [13, 4], mariano: [18, 6] };
 // Enemigos y demás personajes: qué cuadro usa cada pose.
 //   [fila, cuadro]  · [fila, 'ciclo', cuadros por imagen] · [fila, 'ult'] (último de la fila)
 // Las poses que no están en el mapa usan 'idle', así nunca vuelve el dibujo viejo.
@@ -109,7 +111,8 @@ function drawSprite(sx, sy, facing, L, pose, f, o) {
     const R = (x, y, w, h, c, no) => parts.push({ x, y, w, h, c, no });
     const S = (x, y, w, h, c, g) => parts.push({ x, y, w, h, c, g, s: true, rc: true });
     // con la hoja de cargar el objeto va sobre la palma (adelante de la cabeza)
-    drawTool(R, S, o.tool, sc2 ? 13 : 0, -fr.ay + 4 + bob, false, f);
+    const mano = (sc2 && SPRITE_MANO_CARGA[L.sprite]) || [0, 4];
+    drawTool(R, S, o.tool, mano[0], -fr.ay + mano[1] + bob, false, f);
     flushSilueta(parts);
   }
   ctx.restore();
