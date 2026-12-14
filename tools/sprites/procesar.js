@@ -13,6 +13,9 @@ const ROOT = path.resolve(__dirname, '..', '..');
 const PERSONAJES = [
   { nombre: 'juancho', club: 'sanlorenzo' },
   { nombre: 'mariano', club: 'boca' },
+  // hojas extra para cargar objetos (filas 9 y 10: parado y caminando con los brazos arriba)
+  { nombre: 'juancho-cargar', club: 'sanlorenzo' },
+  { nombre: 'mariano-cargar', club: 'boca' },
   // Chipi: filas sentado, corriendo, ladrando, saltando. Sentado mide 58 px.
   { nombre: 'chipi', alto: 58, perro: true },
   // enemigos (sin camiseta). Las filas de cada uno se conectan en SPRITE_MAPAS (js/sprites.js)

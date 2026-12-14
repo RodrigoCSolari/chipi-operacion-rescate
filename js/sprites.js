@@ -81,9 +81,19 @@ function drawSpriteDog(sx, sy, facing, f, moving, sc, accion) {
 function drawSprite(sx, sy, facing, L, pose, f, o) {
   const s = SPRITES[L.sprite];
   if (!s) return false;
-  const img = L.spriteClub && s.club ? s.club : s.img;
+  let img = L.spriteClub && s.club ? s.club : s.img;
   if (!img.complete || !img.naturalWidth) return false;
-  const fr = spriteCuadro(L.sprite, s.filas, pose, f);
+  const carga = pose === 'carry' || pose === 'carryWalk';
+  let fr = spriteCuadro(L.sprite, s.filas, pose, f);
+  // hoja aparte para cargar (<nombre>-cargar): la anteúltima fila es parado y la última caminando
+  const sc2 = carga && SPRITES[L.sprite + '-cargar'];
+  if (sc2 && sc2.img.complete && sc2.img.naturalWidth) {
+    const F2 = sc2.filas, fila = F2[F2.length - (pose === 'carry' ? 2 : 1)];
+    if (fila && fila.length) {
+      fr = fila[Math.floor(f / (pose === 'carry' ? 10 : 4)) % fila.length];
+      img = L.spriteClub && sc2.club ? sc2.club : sc2.img;
+    }
+  }
   if (!fr) return false;
   const sc = o.scale || 1, aire = pose === 'jump' || pose === 'jumpkick';
   ctx.save();
@@ -91,15 +101,15 @@ function drawSprite(sx, sy, facing, L, pose, f, o) {
   ctx.scale(facing * sc, sc);
   if (o.alpha != null) ctx.globalAlpha = o.alpha;
   if (o.flash) ctx.filter = 'brightness(2.6)';
-  const carga = pose === 'carry' || pose === 'carryWalk';
-  const bob = pose === 'carryWalk' ? (Math.floor(f / 4) % 2 ? -1 : 0) : 0;
+  const bob = !sc2 && pose === 'carryWalk' ? (Math.floor(f / 4) % 2 ? -1 : 0) : 0;
   ctx.drawImage(img, fr.x, fr.y, fr.w, fr.h, -fr.ax, -(aire ? fr.h : fr.ay) + bob, fr.w, fr.h);
   // el objeto que carga va arriba de las manos, dibujado igual que en el resto del juego
   if (carga && o.tool && typeof drawTool === 'function') {
     const parts = [];
     const R = (x, y, w, h, c, no) => parts.push({ x, y, w, h, c, no });
     const S = (x, y, w, h, c, g) => parts.push({ x, y, w, h, c, g, s: true, rc: true });
-    drawTool(R, S, o.tool, 0, -fr.ay + 4 + bob, false, f);
+    // con la hoja de cargar el objeto va sobre la palma (adelante de la cabeza)
+    drawTool(R, S, o.tool, sc2 ? 13 : 0, -fr.ay + 4 + bob, false, f);
     flushSilueta(parts);
   }
   ctx.restore();

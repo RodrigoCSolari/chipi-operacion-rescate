@@ -92,6 +92,7 @@ JavaScript puro, sin dependencias ni compilación. Resolución nativa 320×224 (
 **Cambiar los sprites de un personaje:** reemplazar su PNG en `assets/sprites/fuente/` (hoja con fondo magenta, mirando a la derecha,
 filas: parado, caminar, piña, patada, arma, salto, golpe y caída, festejo) y correr
 `node --experimental-websocket tools/sprites/procesar.js` (necesita Node 20+ y Chrome). Si el salto quedó en otra posición, se ajusta en `SPRITE_SALTO` (`js/sprites.js`).
+Para cargar objetos, `fuente/juancho-cargar.png` (y `mariano-cargar.png` cuando esté) es la hoja completa con dos filas más al final: parado y caminando con un brazo arriba. Sin esa hoja se usa el festejo.
 La hoja de Chipi (`fuente/chipi.png`) lleva 4 filas: sentado, corriendo, ladrando y saltando. Ladra cuando dice «¡GUAU!» y salta en la pantalla de FIN.
 Los prompts para generar las hojas de los demás personajes están en el documento «Chipi: prompts de sprites para los demás personajes».
 
