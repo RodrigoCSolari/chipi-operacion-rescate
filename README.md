@@ -21,7 +21,7 @@ Abrí `index.html` con doble clic (Chrome, Edge o Firefox). No hace falta instal
 - **Ataque fuerte:** adelante + Arma. **Ataque aéreo:** salto + cualquier golpe.
 - **Especial** (se carga cada 3 enemigos): abajo, adelante + Arma. Juancho: lluvia de cigarrillos. Mariano: pelotazo.
 - **Camiseta** (se carga sumando puntos; rayita de colores debajo de la vida): **Arma + Salto juntos**. Durante 5 segundos Mariano juega con la de Boca y Juancho con la de San Lorenzo: pegan el doble, cada golpe derriba, corren más y aguantan más. Se vuelve a cargar y se usa las veces que quieras.
-- **Diego** (Juancho o Mariano, barra de solidaridad llena, desde el Nivel 3): abajo, arriba + Arma. Diego queda solo en pantalla, dice su frase y llena la pantalla de pelotas. Para probarlo antes: `index.html#maradona`.
+- **Diego** (Juancho o Mariano, barra de solidaridad llena, desde el Nivel 1): abajo, arriba + Arma. Diego queda solo en pantalla, dice su frase y llena la pantalla de pelotas.
 - **El cafetero** pasa cada tanto por los niveles: acercate y te convida un café que recupera vida, igual que la lata de Cola.
 - **Levantar objetos:** Piña al lado de una caja, botella, tacho o del carro del cartonero (después de ayudarlo). Cualquier ataque los arroja.
 - El jugador 2 se suma en cualquier momento apretando un botón.
@@ -37,7 +37,7 @@ Abrí `index.html` con doble clic (Chrome, Edge o Firefox). No hace falta instal
 1. **Intro:** el secuestro de Chipi.
 2. **Nivel 1 — El Barrio** → jefe: El Gurú Millonario → dígito **1**.
 3. **Nivel 2 — La Persecución** (moto) → jefe: el patrullero → dígito **9**.
-4. **Nivel 3 — Camino al Poder** (centro) → jefe: El de las Valijas → dígito **8**. Desde acá se puede invocar a Diego.
+4. **Nivel 3 — Camino al Poder** (centro) → jefe: El de las Valijas → dígito **8**.
 5. **Nivel 4 — Plaza de Mayo** (marcha de jubilados, Madres) → los tres guardaespaldas → dígito **6**.
 6. **Casa de Gobierno:** teclado **1986** y jefe final, El Peluca (dos fases, dos barras).
 7. **Final:** Chipi libre y de vuelta en El Salón del Sir.

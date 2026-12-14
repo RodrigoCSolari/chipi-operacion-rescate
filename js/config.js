@@ -13,8 +13,8 @@ const CONFIG = {
   SOLIDARIDAD_MAX: 100,
   SOLIDARIDAD_POR_ACCION: 34,  // 3 acciones llenan la barra (se vacía al invocar a Diego y se vuelve a llenar)
 
-  // Maradona se habilita a partir del Nivel 3 (confirmado). Para probarlo antes: index.html#maradona
-  MARADONA_NIVEL_MINIMO: /maradona/.test(location.hash) ? 1 : 3,
+  // Maradona se puede invocar desde el Nivel 1 (en cuanto se llena la barra de solidaridad)
+  MARADONA_NIVEL_MINIMO: 1,
   DIEGO_DANIO_JEFE: 15,        // daño de cada pelota de Diego contra un jefe
 
   // Especiales: cada N enemigos derrotados el jugador gana una carga (contador individual).
