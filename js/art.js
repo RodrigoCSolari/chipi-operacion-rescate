@@ -766,8 +766,8 @@ function drawMoto(sx, sy, facing, f, riders, o = {}) {
     // Mariano atrás, Juancho maneja
     // o.mAtk: Mariano pega con la máquina (o.mDir: hacia dónde), o.jAtk: Juancho tira un tijeretazo
     // o.mSpit / o.jSpit: escupen (se inclinan hacia adelante)
-    if (riders.includes('mariano')) drawPerson(sx - facing * 14, sy - 6, (o.mAtk || o.mSpit) ? (o.mDir || facing) : facing, LOOKS.mariano, o.mSpit ? 'spit' : 'ride', f, { tool: o.mAtk ? 'maquina' : null, toolAttack: !!o.mAtk, flash: o.flash });
-    if (riders.includes('juancho')) drawPerson(sx + facing * 2, sy - 6, facing, LOOKS.juancho, o.jSpit ? 'spit' : 'ride', f, { tool: o.jAtk ? 'tijeras' : null, toolAttack: !!o.jAtk, flash: o.flash });
+    if (riders.includes('mariano')) drawPerson(sx - facing * 14, sy - 6, (o.mAtk || o.mSpit) ? (o.mDir || facing) : facing, LOOKS.mariano, o.mSpit ? 'spit' : 'ride', f, { tool: o.mAtk ? 'maquina' : null, toolAttack: !!o.mAtk, flash: o.flash, montado: true });
+    if (riders.includes('juancho')) drawPerson(sx + facing * 2, sy - 6, facing, LOOKS.juancho, o.jSpit ? 'spit' : 'ride', f, { tool: o.jAtk ? 'tijeras' : null, toolAttack: !!o.jAtk, flash: o.flash, montado: true });
   }
   ctx.save(); ctx.translate(Math.round(sx), Math.round(sy)); ctx.scale(facing, 1);
   const parts = [], R = partsK(parts, k);

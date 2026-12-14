@@ -334,9 +334,8 @@ function drawMotoAgente(sx, sy, facing, f, look, o = {}) {
   flush([{ x: -18, y: -9, r: 9, c: '#111111' }, { x: 20, y: -9, r: 9, c: '#111111' },
     { x: -18, y: -9, r: 3, c: spin ? '#bdc3c7' : '#7f8c8d', no: true }, { x: 20, y: -9, r: 3, c: spin ? '#bdc3c7' : '#7f8c8d', no: true }]);
   ctx.restore();
-  // en la moto va dibujado por código (la hoja de sprites no tiene esa pose)
-  if (look.sprite) look = Object.assign({}, look, { sprite: null });
-  drawPerson(sx - facing * 2, sy - 6, facing, look, o.atk ? 'uppercut' : 'ride', f, { tool: o.atk ? 'garrote' : null, toolAttack: o.atk, flash: o.flash });
+  // con hoja de sprites va sentado: se dibuja de la cintura para arriba (js/sprites.js)
+  drawPerson(sx - facing * 2, sy - 6, facing, look, o.atk ? 'uppercut' : 'ride', f, { tool: o.atk ? 'garrote' : null, toolAttack: o.atk, flash: o.flash, montado: true });
   ctx.save(); ctx.translate(Math.round(sx), Math.round(sy)); ctx.scale(facing, 1);
   if (o.flash) ctx.filter = 'brightness(2.4)';
   const parts = [], R = partsK(parts, 1.4);

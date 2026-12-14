@@ -94,6 +94,7 @@ const E = (o) => Object.assign({
   hurt: [6, 'ciclo', 8, 2], down: [6, 'ult'], cheer: [7, 'ciclo', 12], wave: [7, 1],
 }, o);
 Object.assign(SPRITE_MAPAS, {
+  policia: E({ weapon: [4, 1] }),                                  // garrotazo
   tirador: E({ punch: [2, 1] }),                                  // el disparo (fila 4) trae el fogonazo
   escudo: E({}),
   veloz: E({ jumpkick: [4, 'ciclo', 6, 3] }),                      // su embestida: la fila 4 (estocada)
@@ -110,7 +111,10 @@ Object.assign(SPRITE_MAPAS, {
   rosa: ALIADO, empleada: ALIADO, jubilada: ALIADO, jubilado: ALIADO, madre: ALIADO, manifestante: ALIADO,
   cartonero: ALIADO,
   julio: Object.assign({}, ALIADO, { sit: [2, 'ciclo', 12] }), // fila 2: sentado comiendo el plato
-  diego: Object.assign({}, ALIADO, { kick: [2, 1], cheer: [4, 'ciclo', 10] }),
+  cafetero: Object.assign({}, ALIADO, { sirve: [2, 'ciclo', 17] }),
+  // secuestrador: agarra a Chipi agachado (fila 2) y se lo lleva caminando con los brazos adelante
+  secuestrador: Object.assign({}, ALIADO, { carry: [2, 'ciclo', 8], carryWalk: [1, 'ciclo', 4] }),
+  diego: Object.assign({}, ALIADO,{ kick: [2, 1], cheer: [4, 'ciclo', 10] }),
 });
 // poses que ninguna hoja tiene (ir en moto, sentarse, escupir): se dibujan por código
 const POSES_SIN_HOJA = ['ride', 'sit', 'spit'];
@@ -168,6 +172,8 @@ function drawSprite(sx, sy, facing, L, pose, f, o) {
   if (!s) return false;
   const img = L.spriteClub && s.club ? s.club : s.img;
   if (!img.complete || !img.naturalWidth) return false;
+  // en la moto: solo con la hoja "moto" del personaje (fila sentado); si no hay, el dibujo por código
+  if (o.montado) return false;
   const carga = pose === 'carry' || pose === 'carryWalk';
   const fr = spriteCuadro(L.sprite, s.filas, pose, f);
   if (!fr) return false;

@@ -192,7 +192,8 @@ LOOKS.cafetero = {
   piel: '#d9a066', pelo: '#3b2b20', hair: 'cap', gorra: '#f4f4f0', remera: '#f4f4f0', mangas: true,
   pantalon: '#2d3436', zapas: '#111111', delantal: '#a0522d', barba: '#3b2b20', barbaTipo: 'bigote',
 };
-const CAFE_PREGONES = ['¡CAFECITO! ¡CAFÉ, CAFÉ!', '¡CAFÉ CALENTITO!', '¡HAY CAFÉ, MUCHACHOS!'];
+LOOKS.cafetero.sprite = 'cafetero';
+const CAFE_PREGONES =['¡CAFECITO! ¡CAFÉ, CAFÉ!', '¡CAFÉ CALENTITO!', '¡HAY CAFÉ, MUCHACHOS!'];
 
 // Pasa caminando, se queda un rato en la vereda y le convida un café a cada jugador que se le acerca.
 // Nunca se lo puede atacar (no es enemigo).
@@ -211,6 +212,7 @@ class Cafetero {
   update() {
     this.t++;
     if (this.speechT > 0) this.speechT--;
+    if (this.sirveT > 0) this.sirveT--;
     if (this.st === 'llega') {
       this.x += this.facing * 0.9;
       if ((this.facing < 0 && this.x <= this.goal) || (this.facing > 0 && this.x >= this.goal)) { this.st = 'espera'; this.t = 0; }
@@ -219,7 +221,7 @@ class Cafetero {
       for (const p of G.activePlayers()) {
         if (this.served.has(p) || p.state === 'summon') continue;
         if (Math.abs(p.x - this.x) < 22 && Math.abs(p.y - this.y) < 12 && p.z < 10) {
-          this.served.add(p);
+          this.served.add(p); this.sirveT = 50;
           p.hp = Math.min(p.maxHp, p.hp + CONFIG.CAFE_CURA); p.score += 100;
           Sound.sfx('cafe'); G.popText(p.x, p.y, '+CAFÉ', '#e0b080');
           this.say(p.name === 'JUANCHO' ? '¡AHÍ VA, JUANCHO! ¡CORTADITO!' : '¡AHÍ VA, MARIANO! ¡BIEN CARGADO!', 120);
@@ -236,7 +238,9 @@ class Cafetero {
   draw(camX) {
     const sx = this.x - camX, sy = this.y;
     if (sx < -40 || sx > W + 40) return;
-    const pose = this.st === 'espera' ? 'stand' : 'walk';
+    // con hoja de sprites: sirve el café y pregona con las manos en la boca
+    const sp = LOOKS.cafetero.sprite;
+    const pose = this.st !== 'espera' ? 'walk' : !sp ? 'stand' : this.sirveT > 0 ? 'sirve' : this.speechT > 0 ? 'wave' : 'stand';
     drawPerson(sx, sy, this.facing, LOOKS.cafetero, pose, G.f + 11, { tool: 'termo' });
     if (this.st === 'espera') {
       // taza humeante sobre la cabeza: "¡acá hay café!"

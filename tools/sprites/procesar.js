@@ -34,6 +34,9 @@ const PERSONAJES = [
   { nombre: 'peluca' },
   { nombre: 'peluca2' },
   { nombre: 'empleada' },
+  { nombre: 'policia' },
+  { nombre: 'cafetero' },
+  { nombre: 'secuestrador' },
   // aliados (5 filas: parado, caminar, especial, hablar, agradecer)
   { nombre: 'diego' },
   { nombre: 'cartonero' },
