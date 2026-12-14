@@ -47,6 +47,10 @@ const _drawProp2 = drawProp2;
 drawProp2 = function (kind, sx, sy, f) {
   if (kind === 'jaula') {
     if (!LEVEL_FINAL.chipiLibre) drawDog(sx, sy - 2, -1, f, false, 1);
+    if (OBJ('jaula', sx, sy + 2, { alpha: LEVEL_FINAL.chipiLibre ? 0.6 : 1 })) {
+      if (!LEVEL_FINAL.chipiLibre && (f >> 5) % 4 === 0) drawBubble(sx, sy - 74, 'GUAU...');
+      return;
+    }
     // jaula de 66 x 68 (Chipi sentado mide 58 de alto)
     rect(sx - 33, sy - 68, 66, 3, '#7f8c8d'); rect(sx - 33, sy - 2, 66, 3, '#7f8c8d');
     for (let i = 0; i <= 64; i += 8) rect(sx - 33 + i, sy - 68, 2, 68, LEVEL_FINAL.chipiLibre && i > 30 ? 'rgba(0,0,0,0)' : '#95a5a6');

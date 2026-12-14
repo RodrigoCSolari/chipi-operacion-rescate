@@ -14,6 +14,7 @@
 const q = new URLSearchParams(location.search);
 const SRC = q.get('src'), CLUB = q.get('club'), ALTO = +(q.get('alto') || 72);
 const PERRO = q.get('perro') === '1'; // Chipi: centro en el cuerpo y saltos a la altura real
+const VEHICULO = q.get('vehiculo') === '1'; // moto con los que van arriba: el centro es el de las ruedas
 
 function cargar(src) { return new Promise((ok, mal) => { const i = new Image(); i.onload = () => ok(i); i.onerror = mal; i.src = src; }); }
 
@@ -44,6 +45,22 @@ async function procesar() {
   for (let x = 0; x < W; x++) { let n = 0; for (let y = 0; y < H; y++) n += keep[y * W + x]; if (n > H * 0.92) fueraCol.push(x); }
   for (const y of fueraFila) for (let dy = -1; dy <= 1; dy++) if (y + dy >= 0 && y + dy < H) for (let x = 0; x < W; x++) keep[(y + dy) * W + x] = 0;
   for (const x of fueraCol) for (let dx = -1; dx <= 1; dx++) if (x + dx >= 0 && x + dx < W) for (let y = 0; y < H; y++) keep[y * W + x + dx] = 0;
+  // motos: el fucsia que quedó en las llantas y entre los rayos. Zonas grandes → fondo; puntitos → gris
+  if (VEHICULO) {
+    const rosa = (p) => keep[p] && mag(p * 4) >= 45, vis = new Uint8Array(W * H), pila = [];
+    for (let p0 = 0; p0 < W * H; p0++) {
+      if (vis[p0] || !rosa(p0)) continue;
+      const zona = []; pila.push(p0); vis[p0] = 1;
+      while (pila.length) {
+        const p = pila.pop(); zona.push(p);
+        for (const q2 of [p - 1, p + 1, p - W, p + W]) if (q2 >= 0 && q2 < W * H && !vis[q2] && rosa(q2)) { vis[q2] = 1; pila.push(q2); }
+      }
+      for (const p of zona) {
+        if (zona.length > 25) keep[p] = 0;
+        else { const i = p * 4, l = Math.round((d[i] + d[i + 1] * 2 + d[i + 2]) / 4); d[i] = d[i + 1] = d[i + 2] = l; }
+      }
+    }
+  }
   // borde rosado pegado al fondo → color de contorno
   for (let y = 1; y < H - 1; y++) for (let x = 1; x < W - 1; x++) {
     const p = y * W + x; if (!keep[p]) continue;
@@ -80,7 +97,7 @@ async function procesar() {
   const anchos = frames.map((f) => f.x1 - f.x0 + 1).sort((a, b) => a - b), medW = anchos[anchos.length >> 1] || 1;
   frames = frames.flatMap((f) => {
     const w = f.x1 - f.x0 + 1;
-    if (PERRO || w < medW * 2.2) return [f];
+    if (PERRO || VEHICULO || w < medW * 2.2) return [f];
     let corte = -1, menos = 1e9;
     for (let x = f.x0 + Math.round(w * 0.3); x <= f.x0 + Math.round(w * 0.7); x++) {
       let n = 0; for (let y = f.y0; y <= f.y1; y++) if (lab[y * W + x] === f.id) n++;
@@ -117,7 +134,11 @@ async function procesar() {
       const w = f.x1 - f.x0 + 1, h = f.y1 - f.y0 + 1;
       // centro del cuerpo: el de la cabeza (arriba) en las poses paradas; el del cuadro si está tirado
       let ax;
-      if (PERRO) ax = f.cx - f.x0; // el perro se centra en el cuerpo (sin las rayitas del ladrido)
+      if (VEHICULO) { // centro de las ruedas: los píxeles de la quinta parte de abajo
+        let sx = 0, n = 0;
+        for (let y = f.y1 - Math.round(h / 5); y <= f.y1; y++) for (let x = f.x0; x <= f.x1; x++) if (f.ids.has(lab[y * W + x])) { sx += x; n++; }
+        ax = n ? sx / n - f.x0 : w / 2;
+      } else if (PERRO) ax = f.cx - f.x0; // el perro se centra en el cuerpo (sin las rayitas del ladrido)
       else if (h > H0 * 0.6) {
         let sx = 0, n = 0; const yTop = f.y0 + Math.round(H0 * 0.3);
         for (let y = f.y0; y < yTop; y++) for (let x = f.x0; x <= f.x1; x++) if (keep[y * W + x]) { sx += x; n++; }

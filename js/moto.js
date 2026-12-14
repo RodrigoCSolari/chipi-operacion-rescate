@@ -130,6 +130,7 @@ class MotoScene {
 
     const m = this.m, p = Pads[0];
     if (m.inv > 0) m.inv--;
+    if (m.hurtT > 0) m.hurtT--;
     if (m.atkT > 0) m.atkT--;
     // manejo
     if (!this.done) {
@@ -257,7 +258,7 @@ class MotoScene {
     const m = this.m;
     if (m.inv > 0 || this.done) return;
     if (!Trucos.inmortal) m.hp -= dmg;
-    m.inv = 80; m.sx = clamp(m.sx - 30, 40, 230);
+    m.inv = 80; m.hurtT = 28; m.sx = clamp(m.sx - 30, 40, 230);
     Sound.sfx('bighit'); this.spark(this.mx(), m.y, 24); this.popText(this.mx(), m.y, msg, '#ff7675');
   }
   updateObj(o) {
@@ -430,12 +431,12 @@ class MotoScene {
   drawMoto(camX) {
     const m = this.m, f = this.f;
     drawShadow(m.sx, m.y, 22 - Math.min(8, m.z / 4));
-    if (m.inv > 0 && !this.done && (f >> 1) % 2 === 0) return;
+    if (m.inv > 0 && !m.hurtT && !this.done && (f >> 1) % 2 === 0) return;
     const atk = m.atkT > 0;
     const sp = this.spitAnim.t > 0 ? this.spitAnim : null;
     drawMoto(m.sx, m.y - m.z, 1, f, ['juancho', 'mariano'], {
       mAtk: atk && (m.atkBy === 1 || Campaign.mode !== '2p'), mDir: sp && sp.who === 'mariano' ? sp.dir : m.atkDir, jAtk: atk && m.atkBy === 0 && Campaign.mode === '2p',
-      mSpit: !!(sp && sp.who === 'mariano'), jSpit: !!(sp && sp.who === 'juancho'),
+      mSpit: !!(sp && sp.who === 'mariano'), jSpit: !!(sp && sp.who === 'juancho'), herido: m.hurtT > 0,
     });
     if (atk && m.atkT > 10) { const ax = m.sx + m.atkDir * 34; rect(ax - 6, m.y - 40 - m.z, 12, 2, '#ffffff'); rect(ax - 1, m.y - 46 - m.z, 2, 12, '#ffffff'); }
   }
@@ -450,9 +451,10 @@ class MotoScene {
         if (o.ty != null && Math.abs(o.ty - o.y) > 1 && (f >> 3) % 2) { rect(sx + 46, sy - 22, 4, 4, '#ff9f1a'); rect(sx - 50, sy - 22, 4, 4, '#ff9f1a'); } // guiño
         break;
       case 'bus': drawShadow(sx, o.y, 80); drawBus(sx, sy, 1, f); break;
-      case 'pozo': ctx.fillStyle = '#1e1e24'; ctx.beginPath(); ctx.ellipse(sx, o.y - 2, 15, 5, 0, 0, 7); ctx.fill(); ctx.fillStyle = '#55555f'; ctx.fillRect(sx - 15, o.y - 3, 4, 1); ctx.fillRect(sx + 9, o.y - 1, 5, 1); break;
+      case 'pozo': if (OBJ('pozo', sx, o.y + 2)) break; ctx.fillStyle = '#1e1e24'; ctx.beginPath(); ctx.ellipse(sx, o.y - 2, 15, 5, 0, 0, 7); ctx.fill(); ctx.fillStyle = '#55555f'; ctx.fillRect(sx - 15, o.y - 3, 4, 1); ctx.fillRect(sx + 9, o.y - 1, 5, 1); break;
       case 'conos': case 'conoVolando':
         drawShadow(sx, o.y, 7);
+        if (OBJ('cono', sx, sy)) break;
         rect(sx - 6, sy - 2, 13, 2, '#e8590c'); rect(sx - 4, sy - 15, 9, 13, OUTLINE); rect(sx - 3, sy - 14, 7, 12, '#ff7f27'); rect(sx - 3, sy - 9, 7, 2, '#ffffff');
         break;
       case 'agente':
@@ -462,7 +464,7 @@ class MotoScene {
         break;
       case 'motoAgente':
         drawShadow(sx, o.y, 20);
-        drawMotoAgente(sx, sy, 1, f, ENEMY_TYPES.transito.look, { atk: o.atk > 0, flash: fl });
+        drawMotoAgente(sx, sy, 1, f, ENEMY_TYPES.transito.look, { atk: o.atk > 0, flash: fl, herido: o.flash > 0, grita: o.say > 0, muere: o.dying > 0 ? 40 - o.dying : null });
         if (o.say > 0) { o.say--; this.bubbles.push({ x: sx, y: sy - PERSON_H - 4, text: '¡PARE LA MOTO!' }); }
         break;
       case 'item': drawShadow(sx, o.y, 6); drawItem(o.kind, sx, o.y, f + o.x); break;

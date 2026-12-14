@@ -1,0 +1,136 @@
+﻿<!doctype html>
+<html><head><meta charset="utf-8"><title>Procesar hoja de objetos</title></head>
+<body>
+<pre id="out">PENDIENTE</pre>
+<script>
+// =============================================================
+//  Hoja de objetos (fuente/objetos.png, fondo magenta) â†’ atlas assets/sprites/objetos.png
+//  Lo corre tools/sprites/procesar.js. Cada objeto se busca por un punto aproximado de la hoja
+//  y se achica al tamaÃ±o que tiene en el juego (ancho "w" o alto "h" en pÃ­xeles).
+// =============================================================
+const OBJETOS = [
+  // fila 1: Ã­tems
+  ['lata', 62, 70, { h: 12 }], ['cafe', 190, 75, { h: 13 }], ['plato', 320, 75, { w: 17 }], ['naranja', 440, 70, { h: 9 }],
+  ['botiquin', 575, 70, { w: 13 }], ['foto', 705, 70, { w: 14 }], ['collar', 830, 70, { w: 13 }], ['hueso', 960, 65, { w: 15 }],
+  // fila 2: se levantan y se tiran; carro del cartonero
+  ['caja', 62, 200, { w: 25 }], ['tacho', 192, 200, { h: 27 }], ['botella', 318, 200, { h: 20 }],
+  ['carro', 470, 200, { w: 50 }], ['carroLleno', 650, 200, { w: 50 }],
+  // fila 3: heladera y dispenser (sanos y rotos)
+  ['heladera', 65, 365, { h: 54 }], ['heladeraRota', 215, 365, { h: 54 }], ['expendedora', 370, 365, { h: 51 }], ['expendedoraRota', 505, 365, { h: 51 }],
+  // fila 4: lo que vuela
+  ['laptop', 60, 520, { w: 14 }], ['libro', 155, 520, { w: 12 }], ['cono', 240, 520, { h: 15 }], ['cigarrillo', 320, 525, { w: 10 }],
+  ['pelota', 397, 520, { h: 10 }], ['papel', 478, 520, { w: 11 }], ['tablet', 565, 520, { w: 12 }], ['bala', 638, 522, { w: 7 }],
+  ['valija', 710, 520, { w: 16 }], ['valijaPlata', 810, 520, { w: 18 }], ['billete', 910, 520, { w: 12 }], ['pastilla', 985, 520, { w: 9 }],
+  // fila 5: escenografÃ­a
+  ['arbol', 70, 680, { h: 100 }], ['farol', 160, 680, { h: 90 }], ['parada', 265, 710, { h: 62 }], ['palmera', 385, 680, { h: 100 }],
+  ['obelisco', 475, 680, { h: 120 }], ['valla', 590, 655, { w: 60 }], ['barreraConos', 580, 738, { w: 52 }], ['arana', 725, 645, { h: 42 }],
+  ['pozo', 725, 748, { w: 34 }], ['atril', 830, 720, { h: 38 }], ['jaula', 940, 705, { h: 76 }],
+  // filas 6 y 7: vehÃ­culos
+  ['moto', 85, 850, { w: 72 }], ['motoPolicia', 255, 850, { w: 70 }], ['autoNegro', 480, 845, { w: 104 }], ['colectivo', 815, 835, { w: 172 }],
+  ['autoRojo', 130, 960, { w: 104 }], ['autoAzul', 380, 960, { w: 104 }], ['autoBlanco', 630, 960, { w: 104 }], ['patrullero', 885, 960, { w: 120 }],
+];
+const q = new URLSearchParams(location.search);
+const SRC = q.get('src');
+function cargar(src) { return new Promise((ok, mal) => { const i = new Image(); i.onload = () => ok(i); i.onerror = mal; i.src = src; }); }
+
+async function procesar() {
+  const img = await cargar(SRC);
+  const W = img.width, H = img.height, E = W / 1024; // los puntos estÃ¡n medidos sobre una hoja de 1024
+  const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+  const g = cv.getContext('2d', { willReadFrequently: true }); g.drawImage(img, 0, 0);
+  const id = g.getImageData(0, 0, W, H), d = id.data;
+  const mag = (i) => Math.min(d[i], d[i + 2]) - d[i + 1];
+  const keep = new Uint8Array(W * H);
+  for (let p = 0; p < W * H; p++) keep[p] = mag(p * 4) >= 70 && d[p * 4] > 190 && d[p * 4 + 2] > 190 ? 0 : 1;
+  for (let pasada = 0; pasada < 2; pasada++) {
+    const sacar = [];
+    for (let y = 1; y < H - 1; y++) for (let x = 1; x < W - 1; x++) {
+      const p = y * W + x, i = p * 4;
+      if (keep[p] && mag(i) > 30 && d[i] > 140 && d[i + 2] > 140 && (!keep[p - 1] || !keep[p + 1] || !keep[p - W] || !keep[p + W])) sacar.push(p);
+    }
+    for (const p of sacar) keep[p] = 0;
+  }
+  // fucsia que quedÃ³ adentro (entre los barrotes, reflejos en llantas): las zonas grandes son fondo
+  // y se sacan; los puntitos sueltos se pasan a gris
+  {
+    const rosa = (p) => keep[p] && mag(p * 4) >= 45, vis = new Uint8Array(W * H), pila = [];
+    for (let p0 = 0; p0 < W * H; p0++) {
+      if (vis[p0] || !rosa(p0)) continue;
+      const zona = []; pila.push(p0); vis[p0] = 1;
+      while (pila.length) {
+        const p = pila.pop(); zona.push(p);
+        for (const q2 of [p - 1, p + 1, p - W, p + W]) if (q2 >= 0 && q2 < W * H && !vis[q2] && rosa(q2)) { vis[q2] = 1; pila.push(q2); }
+      }
+      for (const p of zona) {
+        if (zona.length > 25) keep[p] = 0;
+        else { const i = p * 4, l = Math.round((d[i] + d[i + 1] * 2 + d[i + 2]) / 4); d[i] = d[i + 1] = d[i + 2] = l; }
+      }
+    }
+  }
+  for (let y = 1; y < H - 1; y++) for (let x = 1; x < W - 1; x++) {
+    const p = y * W + x; if (!keep[p]) continue;
+    if (mag(p * 4) > 18 && (!keep[p - 1] || !keep[p + 1] || !keep[p - W] || !keep[p + W])) { d[p * 4] = 28; d[p * 4 + 1] = 18; d[p * 4 + 2] = 28; }
+  }
+  // manchas conectadas
+  const lab = new Int32Array(W * H).fill(-1), comps = [], st = new Int32Array(W * H);
+  for (let p0 = 0; p0 < W * H; p0++) {
+    if (!keep[p0] || lab[p0] >= 0) continue;
+    const c = { n: 0, x0: 1e9, y0: 1e9, x1: -1, y1: -1, id: comps.length }; comps.push(c);
+    let sp = 0; st[sp++] = p0; lab[p0] = c.id;
+    while (sp) {
+      const p = st[--sp], x = p % W, y = (p / W) | 0;
+      c.n++; if (x < c.x0) c.x0 = x; if (x > c.x1) c.x1 = x; if (y < c.y0) c.y0 = y; if (y > c.y1) c.y1 = y;
+      for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+        const nx = x + dx, ny = y + dy; if (nx < 0 || ny < 0 || nx >= W || ny >= H) continue;
+        const np = ny * W + nx; if (keep[np] && lab[np] < 0) { lab[np] = c.id; st[sp++] = np; }
+      }
+    }
+  }
+  // cada mancha va al objeto cuyo punto le queda mÃ¡s cerca (las muy lejanas o diminutas se descartan)
+  const dPunto = (c, x, y) => Math.max(0, c.x0 - x, x - c.x1) + Math.max(0, c.y0 - y, y - c.y1);
+  const grupos = OBJETOS.map(([n, x, y, t]) => ({ n, x: x * E, y: y * E, t, ids: new Set(), x0: 1e9, y0: 1e9, x1: -1, y1: -1 }));
+  for (const c of comps) {
+    if (c.n < 6) continue;
+    let best = null, bd = 1e9;
+    for (const o of grupos) { const dd = dPunto(c, o.x, o.y); if (dd < bd) { bd = dd; best = o; } }
+    if (bd > 70 * E) continue;
+    best.ids.add(c.id); best.x0 = Math.min(best.x0, c.x0); best.y0 = Math.min(best.y0, c.y0); best.x1 = Math.max(best.x1, c.x1); best.y1 = Math.max(best.y1, c.y1);
+  }
+  const sal = [];
+  for (const o of grupos) {
+    if (!o.ids.size) throw new Error('no encontrÃ© ' + o.n);
+    const w = o.x1 - o.x0 + 1, h = o.y1 - o.y0 + 1;
+    const crop = document.createElement('canvas'); crop.width = w; crop.height = h;
+    const gc = crop.getContext('2d', { willReadFrequently: true }), ci = gc.createImageData(w, h);
+    for (let yy = 0; yy < h; yy++) for (let xx = 0; xx < w; xx++) {
+      const p = (o.y0 + yy) * W + o.x0 + xx; if (!o.ids.has(lab[p])) continue;
+      const k = (yy * w + xx) * 4; ci.data[k] = d[p * 4]; ci.data[k + 1] = d[p * 4 + 1]; ci.data[k + 2] = d[p * 4 + 2]; ci.data[k + 3] = 255;
+    }
+    gc.putImageData(ci, 0, 0);
+    const k = o.t.w ? o.t.w / w : o.t.h / h;
+    const ow = Math.max(1, Math.round(w * k)), oh = Math.max(1, Math.round(h * k));
+    // se achica de a mitades (queda mÃ¡s nÃ­tido que de una sola vez)
+    let cur = crop, cw = w, ch = h;
+    while (cw / 2 > ow && ch / 2 > oh) {
+      const n = document.createElement('canvas'); n.width = Math.round(cw / 2); n.height = Math.round(ch / 2);
+      const gn = n.getContext('2d'); gn.imageSmoothingQuality = 'high'; gn.drawImage(cur, 0, 0, n.width, n.height);
+      cur = n; cw = n.width; ch = n.height;
+    }
+    const c2 = document.createElement('canvas'); c2.width = ow; c2.height = oh;
+    const g2 = c2.getContext('2d', { willReadFrequently: true }); g2.imageSmoothingQuality = 'high';
+    g2.drawImage(cur, 0, 0, ow, oh);
+    const im = g2.getImageData(0, 0, ow, oh), dd = im.data;
+    for (let i = 3; i < dd.length; i += 4) if (dd[i] >= 110) { const a = dd[i] / 255; dd[i - 3] = Math.min(255, dd[i - 3] / a); dd[i - 2] = Math.min(255, dd[i - 2] / a); dd[i - 1] = Math.min(255, dd[i - 1] / a); dd[i] = 255; } else dd[i] = 0;
+    g2.putImageData(im, 0, 0);
+    sal.push({ n: o.n, c: c2, w: ow, h: oh, src: [o.x0, o.y0, o.x1, o.y1] });
+  }
+  const AW = 512; let x = 0, y = 0, rh = 0; const meta = {};
+  for (const f of sal) { if (x + f.w > AW) { x = 0; y += rh + 1; rh = 0; } f.x = x; f.y = y; meta[f.n] = { x, y, w: f.w, h: f.h }; x += f.w + 1; rh = Math.max(rh, f.h); }
+  const a = document.createElement('canvas'); a.width = AW; a.height = y + rh;
+  const ga = a.getContext('2d'); for (const f of sal) ga.drawImage(f.c, f.x, f.y);
+  return { objetos: meta, base: a.toDataURL('image/png') };
+}
+procesar().then((r) => { document.getElementById('out').textContent = 'JSON' + JSON.stringify(r) + 'FIN'; })
+  .catch((e) => { document.getElementById('out').textContent = 'JSON' + JSON.stringify({ error: String(e) }) + 'FIN'; });
+</script>
+</body></html>

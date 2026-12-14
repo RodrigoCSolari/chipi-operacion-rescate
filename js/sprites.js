@@ -14,6 +14,28 @@ if (typeof SPRITES_DATA !== 'undefined' && typeof Image !== 'undefined') {
   }
 }
 
+// Objetos, vehículos y escenografía (hoja fuente/objetos.png → assets/sprites/objetos.png)
+const OBJ_IMG = typeof Image !== 'undefined' && typeof OBJETOS_DATA !== 'undefined' && Object.keys(OBJETOS_DATA).length ? new Image() : null;
+if (OBJ_IMG) OBJ_IMG.src = 'assets/sprites/objetos.png';
+// Dibuja el objeto n con la base (centro de abajo) en sx, sy. Devuelve false si no hay hoja (y se dibuja por código).
+//   o.facing: 1 como en la hoja, -1 espejado · o.centro: sx, sy es el centro · o.arriba: sy es el borde de arriba
+//   o.rot: giro en radianes · o.escala · o.alto: alto final en píxeles · o.alpha · o.flash
+function drawObjeto(n, sx, sy, o = {}) {
+  const r = OBJ_IMG && OBJETOS_DATA[n];
+  if (!r || !OBJ_IMG.complete || !OBJ_IMG.naturalWidth) return false;
+  const k = o.alto ? o.alto / r.h : o.escala || 1;
+  ctx.save();
+  ctx.translate(Math.round(sx), Math.round(sy));
+  if (o.rot) ctx.rotate(o.rot);
+  ctx.scale((o.facing || 1) * k, k);
+  if (o.alpha != null) ctx.globalAlpha = o.alpha;
+  if (o.flash) ctx.filter = 'brightness(2.4)';
+  const y = o.centro ? -r.h / 2 : o.arriba ? 0 : -r.h;
+  ctx.drawImage(OBJ_IMG, r.x, r.y, r.w, r.h, -Math.round(r.w / 2), Math.round(y), r.w, r.h);
+  ctx.restore();
+  return true;
+}
+
 // Filas de la hoja: 0 parado · 1 caminar · 2 piña · 3 patada · 4 arma · 5 salto · 6 golpe y caída · 7 festejo
 //                   8 cargar parado · 9 cargar caminando
 // El salto cambia según cómo salió cada hoja: [fila, cuadro]
@@ -167,17 +189,36 @@ function drawSpriteDog(sx, sy, facing, f, moving, sc, accion) {
   ctx.restore();
   return true;
 }
+// Motos con los personajes ya dibujados arriba (una sola imagen por cuadro, no se arma nada).
+//   moto-heroes:   0 andando · 1 Juancho tijeras · 2 Mariano máquina adelante · 3 Mariano máquina atrás
+//                  4 escupitajo atrás · 5 escupitajo adelante · 6 golpeados · 7 moto sola estacionada
+//   moto-transito: 0 andando · 1 grita "¡PARE!" · 2 bastonazo · 3 golpeado · 4 se cae
+function drawVehiculo(nombre, fila, i, sx, sy, facing, o = {}) {
+  const s = SPRITES[nombre];
+  if (!s || !s.img.complete || !s.img.naturalWidth) return false;
+  const F = s.filas[fila]; if (!F) return false;
+  const fr = F[Math.min(i, F.length - 1)];
+  ctx.save();
+  ctx.translate(Math.round(sx), Math.round(sy));
+  ctx.scale(facing, 1);
+  if (o.flash) ctx.filter = 'brightness(2.4)';
+  ctx.drawImage(s.img, fr.x, fr.y, fr.w, fr.h, -fr.ax, -fr.ay, fr.w, fr.h);
+  ctx.restore();
+  return true;
+}
+const hayVehiculo = (n) => !!(SPRITES[n] && SPRITES[n].img.complete && SPRITES[n].img.naturalWidth);
 function drawSprite(sx, sy, facing, L, pose, f, o) {
   const s = SPRITES[L.sprite];
   if (!s) return false;
   const img = L.spriteClub && s.club ? s.club : s.img;
   if (!img.complete || !img.naturalWidth) return false;
-  // en la moto: solo con la hoja "moto" del personaje (fila sentado); si no hay, el dibujo por código
+  // en la moto se usa la hoja de la moto completa (drawVehiculo); esto es sólo si falta esa hoja
   if (o.montado) return false;
   const carga = pose === 'carry' || pose === 'carryWalk';
   const fr = spriteCuadro(L.sprite, s.filas, pose, f);
   if (!fr) return false;
-  const unBrazo = carga && !!s.filas[9]; // hoja con las filas de cargar con un brazo
+  const M = SPRITE_MAPAS[L.sprite];
+  const unBrazo = carga && (M ? !!M.unBrazo : !!s.filas[9]); // hoja con las filas de cargar con un brazo
   const sc = o.scale || 1, aire = pose === 'jump' || pose === 'jumpkick';
   ctx.save();
   ctx.translate(Math.round(sx), Math.round(sy));

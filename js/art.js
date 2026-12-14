@@ -718,7 +718,12 @@ function drawDog(sx, sy, facing, f, moving, sc = 1, accion = null) {
 // ---------------------------------------------------------------
 //  VEHÍCULOS (escalados para que acompañen a los personajes grandes)
 // ---------------------------------------------------------------
+// hoja de objetos (js/sprites.js); si no está, todo se dibuja por código como antes
+const OBJ = (n, sx, sy, o) => typeof drawObjeto === 'function' && drawObjeto(n, sx, sy, o);
+// auto de la hoja según el color pedido
+const AUTO_HOJA = { '#c0392b': 'autoRojo', '#2980b9': 'autoAzul', '#16a085': 'autoAzul', '#ecf0f1': 'autoBlanco', '#7f8c8d': 'autoBlanco', '#f1c40f': 'autoRojo' };
 function drawCar(sx, sy, facing, color = '#15151c') {
+  if (OBJ(AUTO_HOJA[color] || 'autoNegro', sx, sy + 1, { facing })) return;
   const k = 1.5;
   ctx.save(); ctx.translate(Math.round(sx), Math.round(sy)); ctx.scale(facing, 1);
   const parts = [], R = partsK(parts, k);
@@ -735,6 +740,7 @@ function drawCar(sx, sy, facing, color = '#15151c') {
 }
 
 function drawBus(sx, sy, facing, f) {
+  if (OBJ('colectivo', sx, sy + 1, { facing })) { txt('60', Math.round(sx) + facing * 70, Math.round(sy) - 67, '#ffd32a', 'center', 8, null); return; }
   const k = 1.35;
   ctx.save(); ctx.translate(Math.round(sx), Math.round(sy)); ctx.scale(facing, 1);
   const parts = [], R = partsK(parts, k);
@@ -755,6 +761,19 @@ function drawBus(sx, sy, facing, f) {
 }
 
 function drawMoto(sx, sy, facing, f, riders, o = {}) {
+  // hoja de la moto con Juancho y Mariano ya arriba (js/sprites.js)
+  if (typeof hayVehiculo === 'function' && hayVehiculo('moto-heroes')) {
+    const atras = o.mDir && o.mDir !== facing, a = (f >> 3) % 3;
+    let fila = 0, i = (f >> 3) % 4;
+    if (!riders || !riders.length) { fila = 7; i = 0; }
+    else if (o.herido) { fila = 6; i = a; }
+    else if (o.mAtk) { fila = atras ? 3 : 2; i = a; }
+    else if (o.mSpit) { fila = atras ? 4 : 5; i = a; }
+    else if (o.jSpit) { fila = 5; i = a; }
+    else if (o.jAtk) { fila = 1; i = a; }
+    drawVehiculo('moto-heroes', fila, i, sx, sy + 1, facing, { flash: o.flash });
+    return;
+  }
   const k = 1.5;
   ctx.save(); ctx.translate(Math.round(sx), Math.round(sy)); ctx.scale(facing, 1);
   const spin = Math.floor(f / 3) % 2;
@@ -766,8 +785,8 @@ function drawMoto(sx, sy, facing, f, riders, o = {}) {
     // Mariano atrás, Juancho maneja
     // o.mAtk: Mariano pega con la máquina (o.mDir: hacia dónde), o.jAtk: Juancho tira un tijeretazo
     // o.mSpit / o.jSpit: escupen (se inclinan hacia adelante)
-    if (riders.includes('mariano')) drawPerson(sx - facing * 14, sy - 6, (o.mAtk || o.mSpit) ? (o.mDir || facing) : facing, LOOKS.mariano, o.mSpit ? 'spit' : 'ride', f, { tool: o.mAtk ? 'maquina' : null, toolAttack: !!o.mAtk, flash: o.flash, montado: true });
-    if (riders.includes('juancho')) drawPerson(sx + facing * 2, sy - 6, facing, LOOKS.juancho, o.jSpit ? 'spit' : 'ride', f, { tool: o.jAtk ? 'tijeras' : null, toolAttack: !!o.jAtk, flash: o.flash, montado: true });
+    if (riders.includes('mariano')) drawPerson(sx - facing * 14, sy - 6, (o.mAtk || o.mSpit) ? (o.mDir || facing) : facing, LOOKS.mariano, o.mSpit ? 'spit' : 'ride', f, { tool: o.mAtk ? 'maquina' : null, toolAttack: !!o.mAtk, flash: o.flash, herido: o.herido, montado: true });
+    if (riders.includes('juancho')) drawPerson(sx + facing * 2, sy - 6, facing, LOOKS.juancho, o.jSpit ? 'spit' : 'ride', f, { tool: o.jAtk ? 'tijeras' : null, toolAttack: !!o.jAtk, flash: o.flash, herido: o.herido, montado: true });
   }
   ctx.save(); ctx.translate(Math.round(sx), Math.round(sy)); ctx.scale(facing, 1);
   const parts = [], R = partsK(parts, k);
@@ -785,7 +804,12 @@ function drawMoto(sx, sy, facing, f, riders, o = {}) {
 // ---------------------------------------------------------------
 //  OBJETOS, ITEMS Y EFECTOS
 // ---------------------------------------------------------------
+const ITEM_HOJA = { coca: 'lata', plato: 'plato', foto: 'foto', naranja: 'naranja', remedio: 'botiquin', collar: 'collar', cafe: 'cafe', hueso: 'hueso' };
 function drawItem(kind, sx, sy, f) {
+  if (ITEM_HOJA[kind] && OBJ(ITEM_HOJA[kind], sx, sy - 2 - Math.round(Math.sin(f * 0.1) * 1.5))) {
+    if (kind === 'foto' && (f >> 3) % 3 === 0) { rect(sx + 7, sy - 18, 1, 3, '#ffffff'); rect(sx + 6, sy - 17, 3, 1, '#ffffff'); }
+    return;
+  }
   ctx.save(); ctx.translate(Math.round(sx), Math.round(sy - 3 - Math.round(Math.sin(f * 0.1) * 1.5)));
   const parts = [], R = (x, y, w, h, c, no) => parts.push({ x, y, w, h, c, no });
   switch (kind) {
@@ -808,6 +832,7 @@ function drawItem(kind, sx, sy, f) {
 }
 
 function drawThrowable(kind, sx, sy) {
+  if (OBJ(kind, sx, sy)) return; // caja, tacho, botella
   ctx.save(); ctx.translate(Math.round(sx), Math.round(sy));
   const parts = [], R = partsK(parts, 1.4);
   switch (kind) {
@@ -819,6 +844,8 @@ function drawThrowable(kind, sx, sy) {
 }
 
 function drawBreakable(kind, broken, sx, sy, f) {
+  const n = (kind === 'dispenser' ? 'expendedora' : kind) + (broken ? 'Rota' : '');
+  if (OBJ(n, sx, sy)) return;
   ctx.save(); ctx.translate(Math.round(sx), Math.round(sy));
   const parts = [], R = partsK(parts, 1.5);
   if (kind === 'heladera') {
@@ -841,6 +868,7 @@ function drawBreakable(kind, broken, sx, sy, f) {
 }
 
 function drawCart(sx, sy, facing, stock) {
+  if (OBJ(stock > 0 ? 'carroLleno' : 'carro', sx, sy, { facing })) return;
   ctx.save(); ctx.translate(Math.round(sx), Math.round(sy)); ctx.scale(facing, 1);
   const k = 1.4, parts = [], R = partsK(parts, k);
   R(-12, -8, 2, 10, '#555555');
@@ -855,6 +883,9 @@ function drawCart(sx, sy, facing, stock) {
 
 function drawProp(kind, sx, sy, f) {
   if (sx < -80 || sx > W + 80) return;
+  if (kind === 'arbol' || kind === 'farol' || kind === 'parada' || kind === 'palmera' || kind === 'valla' || kind === 'atril') { if (OBJ(kind, sx, sy)) return; }
+  if (kind === 'conos' && OBJ('barreraConos', sx, sy)) return;
+  if (kind === 'arana' && OBJ('arana', sx, 0, { arriba: true })) return;
   if (kind === 'arbol') {
     rect(sx - 3, sy - 62, 6, 62, '#5d4037'); rect(sx - 1, sy - 62, 1, 62, '#795548');
     rect(sx - 6, sy - 3, 12, 3, '#3e2723');
@@ -874,8 +905,20 @@ function drawProp(kind, sx, sy, f) {
   } else if (typeof drawProp2 === 'function') drawProp2(kind, sx, sy, f);
 }
 
+// proyectiles con la hoja: [objeto, cómo se mueve] (gira = da vueltas, voltea = se da vuelta de a ratos)
+const PROY_HOJA = { cig: ['cigarrillo'], cigRain: ['cigarrillo', 'vertical'], pelota: ['pelota', 'gira'], diego: ['pelota', 'gira'],
+  laptop: ['laptop', 'voltea'], cono: ['cono', 'gira'], curso: ['libro', 'voltea'], boleta: ['papel', 'voltea'], bala: ['bala'],
+  valija: ['valija', 'gira'], billete: ['billete', 'voltea'], tablet: ['tablet', 'gira'], pastilla: ['pastilla', 'gira'] };
 function drawProjectile(p, sx, sy, f) {
   const d = sign(p.vx) || 1;
+  const ph = PROY_HOJA[p.kind];
+  if (ph) {
+    if (p.kind === 'diego') { ctx.fillStyle = 'rgba(255,220,80,0.35)'; ctx.beginPath(); ctx.arc(sx, sy - 4, 8, 0, 7); ctx.fill(); }
+    const m = ph[1];
+    const rot = m === 'vertical' ? Math.PI / 2 : m === 'gira' ? d * ((f >> 2) % 4) * Math.PI / 2 : 0;
+    const facing = m === 'voltea' && (f >> 2) % 2 ? -d : d;
+    if (OBJ(ph[0], sx, sy - 4, { centro: true, rot, facing })) return;
+  }
   switch (p.kind) {
     case 'cig': case 'cigRain': {
       const vert = p.kind === 'cigRain';
@@ -1133,6 +1176,7 @@ function drawBackground(level, camX, f) {
 
 // Obelisco (pantalla de título)
 function drawObelisco(cx, base, h) {
+  if (OBJ('obelisco', cx, base, { alto: h + 10 })) return;
   ctx.fillStyle = '#e8e4da';
   ctx.beginPath(); ctx.moveTo(cx - 9, base); ctx.lineTo(cx - 5, base - h); ctx.lineTo(cx, base - h - 10); ctx.lineTo(cx + 5, base - h); ctx.lineTo(cx + 9, base); ctx.fill();
   ctx.fillStyle = '#c9c3b5'; ctx.beginPath(); ctx.moveTo(cx, base); ctx.lineTo(cx, base - h - 10); ctx.lineTo(cx + 5, base - h); ctx.lineTo(cx + 9, base); ctx.fill();

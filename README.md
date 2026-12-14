@@ -93,6 +93,8 @@ JavaScript puro, sin dependencias ni compilación. Resolución nativa 320×224 (
 filas: parado, caminar, piña, patada, arma, salto, golpe y caída, festejo) y correr
 `node --experimental-websocket tools/sprites/procesar.js` (necesita Node 20+ y Chrome). Si el salto quedó en otra posición, se ajusta en `SPRITE_SALTO` (`js/sprites.js`).
 Las hojas de Juancho y Mariano llevan dos filas más al final para cargar objetos: parado y caminando con un brazo arriba.
+Las motos del Nivel 2 son hojas con los personajes ya dibujados arriba: `fuente/moto-heroes.png` (Juancho y Mariano) y `fuente/moto-transito.png` (el agente); las filas están explicadas en `js/sprites.js`.
+Objetos, vehículos y escenografía salen de `fuente/objetos.png`: cada uno se ubica por su posición en la hoja y su tamaño en el juego, definidos en `tools/sprites/objetos.html`.
 La hoja de Chipi (`fuente/chipi.png`) lleva 4 filas: sentado, corriendo, ladrando y saltando. Ladra cuando dice «¡GUAU!» y salta en la pantalla de FIN.
 Los prompts para generar las hojas de los demás personajes están en el documento «Chipi: prompts de sprites para los demás personajes».
 

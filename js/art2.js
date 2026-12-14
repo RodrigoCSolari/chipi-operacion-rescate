@@ -304,6 +304,12 @@ function drawProjectile2(p, sx, sy, f, d) {
 //  Patrullero de la Policía de la Ciudad (jefe del nivel 2)
 // ---------------------------------------------------------------
 function drawPatrullero(sx, sy, facing, f, o = {}) {
+  if (OBJ('patrullero', sx, sy + 1, { facing, flash: o.flash, rot: o.tilt })) {
+    const on = (f >> 3) % 2; // balizas
+    ctx.fillStyle = on ? 'rgba(255,60,60,0.3)' : 'rgba(60,120,255,0.3)';
+    ctx.beginPath(); ctx.arc(sx + facing * (on ? -6 : 6), sy - 44, 9, 0, 7); ctx.fill();
+    return;
+  }
   const k = 1.5;
   ctx.save(); ctx.translate(Math.round(sx), Math.round(sy)); ctx.scale(facing, 1);
   if (o.flash) ctx.filter = 'brightness(2.4)';
@@ -328,14 +334,21 @@ function drawPatrullero(sx, sy, facing, f, o = {}) {
 
 // moto enemiga (agente de tránsito motorizado)
 function drawMotoAgente(sx, sy, facing, f, look, o = {}) {
+  // hoja de la moto con el agente ya arriba (js/sprites.js)
+  if (typeof hayVehiculo === 'function' && hayVehiculo('moto-transito')) {
+    const a = (f >> 3) % 3;
+    const [fila, i] = o.muere != null ? [4, Math.min(3, o.muere >> 3)] : o.herido ? [3, (f >> 3) % 2] : o.atk ? [2, a] : o.grita ? [1, a] : [0, (f >> 3) % 4];
+    drawVehiculo('moto-transito', fila, i, sx, sy + 1, facing, { flash: o.flash });
+    return;
+  }
   ctx.save(); ctx.translate(Math.round(sx), Math.round(sy)); ctx.scale(facing, 1);
   if (o.flash) ctx.filter = 'brightness(2.4)';
   const spin = Math.floor(f / 3) % 2;
   flush([{ x: -18, y: -9, r: 9, c: '#111111' }, { x: 20, y: -9, r: 9, c: '#111111' },
     { x: -18, y: -9, r: 3, c: spin ? '#bdc3c7' : '#7f8c8d', no: true }, { x: 20, y: -9, r: 3, c: spin ? '#bdc3c7' : '#7f8c8d', no: true }]);
   ctx.restore();
-  // con hoja de sprites va sentado: se dibuja de la cintura para arriba (js/sprites.js)
-  drawPerson(sx - facing * 2, sy - 6, facing, look, o.atk ? 'uppercut' : 'ride', f, { tool: o.atk ? 'garrote' : null, toolAttack: o.atk, flash: o.flash, montado: true });
+  // con hoja de sprites va sentado (transito-moto, js/sprites.js)
+  drawPerson(sx - facing * 2, sy - 6, facing, look, o.atk ? 'uppercut' : 'ride', f, { tool: o.atk ? 'garrote' : null, toolAttack: o.atk, flash: o.flash, herido: o.herido, montado: true });
   ctx.save(); ctx.translate(Math.round(sx), Math.round(sy)); ctx.scale(facing, 1);
   if (o.flash) ctx.filter = 'brightness(2.4)';
   const parts = [], R = partsK(parts, 1.4);

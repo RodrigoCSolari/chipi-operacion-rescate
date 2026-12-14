@@ -46,6 +46,9 @@ const PERSONAJES = [
   { nombre: 'rosa', alto: 68 },
   { nombre: 'jubilada', alto: 68 },
   { nombre: 'madre', alto: 68 },
+  // motos con los personajes ya dibujados arriba (Nivel 2). "alto" = alto de la moto con los que van arriba
+  { nombre: 'moto-heroes', alto: 88, vehiculo: true },
+  { nombre: 'moto-transito', alto: 84, vehiculo: true },
 ];
 const ALTO = 72; // alto en píxeles del personaje parado (como el resto del juego)
 
@@ -75,11 +78,23 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     ws.onmessage = (m) => { const d = JSON.parse(m.data); if (pend[d.id]) { pend[d.id](d); delete pend[d.id]; } };
     const call = (method, params) => new Promise((r) => { const i = ++id; pend[i] = r; ws.send(JSON.stringify({ id: i, method, params })); });
 
-    const datos = {};
-    for (const p of PERSONAJES) {
+    const esperar = async () => {
+      for (let i = 0; i < 240; i++) {
+        await sleep(500);
+        const e = await call('Runtime.evaluate', { expression: "(document.getElementById('out')||{}).textContent||''", returnByValue: true });
+        const t = (e.result && e.result.result && e.result.result.value) || '';
+        if (t.startsWith('JSON')) return JSON.parse(t.slice(4, -3));
+      }
+      return null;
+    };
+    // "procesar.js objetos" rehace sólo la hoja de objetos (los personajes quedan como están)
+    const soloObjetos = process.argv[2] === 'objetos';
+    let datos = {};
+    if (soloObjetos) datos = JSON.parse(/SPRITES_DATA = (.*);\n/.exec(fs.readFileSync(path.join(ROOT, 'js/sprites-data.js'), 'utf8'))[1]);
+    for (const p of soloObjetos ? [] : PERSONAJES) {
       const src = `/assets/sprites/fuente/${p.nombre}.png`;
       if (!fs.existsSync(path.join(ROOT, src))) { console.log('falta', src); continue; }
-      await call('Page.navigate', { url: `http://127.0.0.1:${port}/tools/sprites/procesar.html?src=${src}&club=${p.club || ''}&alto=${p.alto || ALTO}${p.perro ? '&perro=1' : ''}` });
+      await call('Page.navigate', { url: `http://127.0.0.1:${port}/tools/sprites/procesar.html?src=${src}&club=${p.club || ''}&alto=${p.alto || ALTO}${p.perro ? '&perro=1' : ''}${p.vehiculo ? '&vehiculo=1' : ''}` });
       let r = null;
       for (let i = 0; i < 240 && !r; i++) {
         await sleep(500);
@@ -94,9 +109,22 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
       datos[p.nombre] = { filas: r.filas, club: !!r.club };
       console.log(p.nombre + ':', r.filas.map((f) => f.length).join(' + '), 'cuadros por fila');
     }
+    // objetos, vehículos y escenografía: una sola hoja (fuente/objetos.png) → assets/sprites/objetos.png
+    let objetos = {};
+    if (fs.existsSync(path.join(ROOT, 'assets/sprites/fuente/objetos.png'))) {
+      await call('Page.navigate', { url: `http://127.0.0.1:${port}/tools/sprites/objetos.html?src=/assets/sprites/fuente/objetos.png` });
+      const r = await esperar();
+      if (!r || r.error) console.log('objetos ERROR', r && r.error);
+      else {
+        fs.writeFileSync(path.join(ROOT, 'assets/sprites/objetos.png'), Buffer.from(r.base.split(',')[1], 'base64'));
+        objetos = r.objetos; console.log('objetos:', Object.keys(objetos).length);
+      }
+    }
     const js = '// Generado por tools/sprites/procesar.js — no editar a mano.\n' +
       '// Cuadros de cada personaje (x, y, w, h en el atlas; ax, ay = dónde van los pies; aire = cuadro en el aire).\n' +
-      'const SPRITES_DATA = ' + JSON.stringify(datos) + ';\n';
+      'const SPRITES_DATA = ' + JSON.stringify(datos) + ';\n' +
+      '// Objetos (x, y, w, h en assets/sprites/objetos.png)\n' +
+      'const OBJETOS_DATA = ' + JSON.stringify(objetos) + ';\n';
     fs.writeFileSync(path.join(ROOT, 'js/sprites-data.js'), js);
     console.log('listo: js/sprites-data.js');
     ws.close();
