@@ -27,7 +27,17 @@ async function procesar() {
   // 1. fondo magenta → transparente
   const mag = (i) => Math.min(d[i], d[i + 2]) - d[i + 1];
   const keep = new Uint8Array(W * H);
-  for (let p = 0; p < W * H; p++) keep[p] = mag(p * 4) < 70 ? 1 : 0;
+  // sólo el magenta claro es fondo: un violeta oscuro (la gorra del estafador) se queda
+  for (let p = 0; p < W * H; p++) keep[p] = mag(p * 4) >= 70 && d[p * 4] > 190 && d[p * 4 + 2] > 190 ? 0 : 1;
+  // orilla rosada (mezcla del fondo con el contorno): se come de afuera hacia adentro, dos pasadas
+  for (let pasada = 0; pasada < 2; pasada++) {
+    const sacar = [];
+    for (let y = 1; y < H - 1; y++) for (let x = 1; x < W - 1; x++) {
+      const p = y * W + x, i = p * 4;
+      if (keep[p] && mag(i) > 30 && d[i] > 140 && d[i + 2] > 140 && (!keep[p - 1] || !keep[p + 1] || !keep[p - W] || !keep[p + W])) sacar.push(p);
+    }
+    for (const p of sacar) keep[p] = 0;
+  }
   // líneas de grilla (si la hoja las trae): filas o columnas casi enteras sin fondo → fondo
   const fueraFila = [], fueraCol = [];
   for (let y = 0; y < H; y++) { let n = 0; for (let x = 0; x < W; x++) n += keep[y * W + x]; if (n > W * 0.92) fueraFila.push(y); }

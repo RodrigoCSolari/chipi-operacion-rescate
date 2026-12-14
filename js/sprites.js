@@ -3,7 +3,7 @@
 //  Sprites de los protagonistas (hojas generadas con IA y procesadas con tools/sprites/procesar.js).
 //  drawPerson() los usa cuando el "look" tiene `sprite`; si una pose no tiene cuadro
 //  (ir en la moto, escupir, sentarse) se sigue dibujando por código. Para cargar objetos
-//  se usa el cuadro del festejo (brazos arriba) con el objeto dibujado encima.
+//  se usan las filas 8 y 9 (un brazo arriba) con el objeto dibujado sobre la palma.
 // =============================================================
 const SPRITES = {};
 if (typeof SPRITES_DATA !== 'undefined' && typeof Image !== 'undefined') {
@@ -15,10 +15,11 @@ if (typeof SPRITES_DATA !== 'undefined' && typeof Image !== 'undefined') {
 }
 
 // Filas de la hoja: 0 parado · 1 caminar · 2 piña · 3 patada · 4 arma · 5 salto · 6 golpe y caída · 7 festejo
+//                   8 cargar parado · 9 cargar caminando
 // El salto cambia según cómo salió cada hoja: [fila, cuadro]
 const SPRITE_SALTO = {
-  juancho: { jump: [5, 2], jumpkick: [5, 3] },
-  mariano: { jump: [5, 4], jumpkick: [5, 5] },
+  juancho: { jump: [5, 1], jumpkick: [5, 3] },
+  mariano: { jump: [5, 1], jumpkick: [5, 3] },
 };
 // Dónde va el objeto que cargan, respecto de la cabeza: [adelante, abajo] en píxeles (sobre la palma)
 const SPRITE_MANO_CARGA = { juancho: [13, 4], mariano: [18, 6] };
@@ -32,8 +33,28 @@ const SPRITE_MAPAS = {
     windup: [4, 0], weapon: [4, 2], kick: [3, 0], hurt: [5, 'ciclo', 8, 2], down: [5, 'ult'],
     cheer: [6, 'ciclo', 12], wave: [2, 3],
   },
+  // filas: parado · caminar · piña · patada · especial · salto · golpe y caída · burla
+  estafador: {
+    idle: [0, 'ciclo', 10], walk: [1, 'ciclo', 4], punch: [2, 2], punch2: [2, 1], push: [2, 2],
+    kick: [3, 2], windup: [4, 0], weapon: [4, 2], jump: [5, 1], jumpkick: [5, 3],
+    hurt: [6, 'ciclo', 8, 2], down: [6, 'ult'], cheer: [7, 'ciclo', 12], wave: [7, 1],
+  },
+  patovica: {
+    idle: [0, 'ciclo', 10], walk: [1, 'ciclo', 4], punch: [2, 1], punch2: [2, 2], push: [2, 2],
+    kick: [3, 2], windup: [4, 0], weapon: [4, 2], jump: [5, 1], jumpkick: [5, 1],
+    hurt: [6, 'ciclo', 8, 2], down: [6, 'ult'], cheer: [7, 'ciclo', 12], wave: [7, 1],
+  },
+  // el cono que tira lo dibuja el juego: el cuadro del tiro es el del medio (sin cono)
+  transito: {
+    idle: [0, 'ciclo', 10], walk: [1, 'ciclo', 4], punch: [2, 2], punch2: [2, 1], push: [2, 2],
+    kick: [3, 2], windup: [4, 0], weapon: [4, 1], jump: [5, 1], jumpkick: [5, 1],
+    hurt: [6, 'ciclo', 8, 2], down: [6, 'ult'], cheer: [7, 'ciclo', 12], wave: [7, 2],
+  },
 };
+// poses que ninguna hoja tiene (ir en moto, sentarse, escupir): se dibujan por código
+const POSES_SIN_HOJA = ['ride', 'sit', 'spit'];
 function cuadroDeMapa(M, F, pose, f) {
+  if (!M[pose] && POSES_SIN_HOJA.includes(pose)) return null;
   const e = M[pose] || M.idle, fila = F[e[0]];
   if (!fila) return null;
   if (e[1] === 'ult') return fila[fila.length - 1];
@@ -59,9 +80,10 @@ function spriteCuadro(nombre, F, pose, f) {
     case 'cheer': return F[7][Math.floor(f / 12) % 2];
     case 'summon': return F[7][1];
     case 'wave': return F[7][2];
-    // cargar un objeto (comida, caja, botella, tacho): los dos brazos arriba del festejo
-    case 'carry': return F[7][0];
-    case 'carryWalk': return F[7][Math.floor(f / 8) % 2];
+    // cargar un objeto (comida, caja, botella, tacho): filas 8 (parado) y 9 (caminando), un brazo arriba;
+    // si la hoja no las tiene, los brazos arriba del festejo
+    case 'carry': return F[8] ? ciclo(8, 10) : F[7][0];
+    case 'carryWalk': return F[9] ? ciclo(9, 4) : F[7][Math.floor(f / 8) % 2];
   }
   return null;
 }
@@ -83,35 +105,27 @@ function drawSpriteDog(sx, sy, facing, f, moving, sc, accion) {
 function drawSprite(sx, sy, facing, L, pose, f, o) {
   const s = SPRITES[L.sprite];
   if (!s) return false;
-  let img = L.spriteClub && s.club ? s.club : s.img;
+  const img = L.spriteClub && s.club ? s.club : s.img;
   if (!img.complete || !img.naturalWidth) return false;
   const carga = pose === 'carry' || pose === 'carryWalk';
-  let fr = spriteCuadro(L.sprite, s.filas, pose, f);
-  // hoja aparte para cargar (<nombre>-cargar): la anteúltima fila es parado y la última caminando
-  const sc2 = carga && SPRITES[L.sprite + '-cargar'];
-  if (sc2 && sc2.img.complete && sc2.img.naturalWidth) {
-    const F2 = sc2.filas, fila = F2[F2.length - (pose === 'carry' ? 2 : 1)];
-    if (fila && fila.length) {
-      fr = fila[Math.floor(f / (pose === 'carry' ? 10 : 4)) % fila.length];
-      img = L.spriteClub && sc2.club ? sc2.club : sc2.img;
-    }
-  }
+  const fr = spriteCuadro(L.sprite, s.filas, pose, f);
   if (!fr) return false;
+  const unBrazo = carga && !!s.filas[9]; // hoja con las filas de cargar con un brazo
   const sc = o.scale || 1, aire = pose === 'jump' || pose === 'jumpkick';
   ctx.save();
   ctx.translate(Math.round(sx), Math.round(sy));
   ctx.scale(facing * sc, sc);
   if (o.alpha != null) ctx.globalAlpha = o.alpha;
   if (o.flash) ctx.filter = 'brightness(2.6)';
-  const bob = !sc2 && pose === 'carryWalk' ? (Math.floor(f / 4) % 2 ? -1 : 0) : 0;
+  const bob = !unBrazo && pose === 'carryWalk' ? (Math.floor(f / 4) % 2 ? -1 : 0) : 0;
   ctx.drawImage(img, fr.x, fr.y, fr.w, fr.h, -fr.ax, -(aire ? fr.h : fr.ay) + bob, fr.w, fr.h);
   // el objeto que carga va arriba de las manos, dibujado igual que en el resto del juego
   if (carga && o.tool && typeof drawTool === 'function') {
     const parts = [];
     const R = (x, y, w, h, c, no) => parts.push({ x, y, w, h, c, no });
     const S = (x, y, w, h, c, g) => parts.push({ x, y, w, h, c, g, s: true, rc: true });
-    // con la hoja de cargar el objeto va sobre la palma (adelante de la cabeza)
-    const mano = (sc2 && SPRITE_MANO_CARGA[L.sprite]) || [0, 4];
+    // con un brazo arriba el objeto va sobre la palma (adelante de la cabeza)
+    const mano = (unBrazo && SPRITE_MANO_CARGA[L.sprite]) || [0, 4];
     drawTool(R, S, o.tool, mano[0], -fr.ay + mano[1] + bob, false, f);
     flushSilueta(parts);
   }

@@ -57,7 +57,8 @@ const ENEMY_TYPES = {
   },
 };
 ENEMY_TYPES.transito.look.remera = '#ecf0f1';
-ENEMY_TYPES.vendedor.look.sprite = 'vendedor'; // hoja de sprites generada con IA (js/sprites.js)
+// hojas de sprites generadas con IA (js/sprites.js)
+for (const n of ['vendedor', 'estafador', 'patovica', 'transito']) ENEMY_TYPES[n].look.sprite = n;
 ENEMY_TYPES.transito.look.vestColor = '#d4ff3a';
 ENEMY_TYPES.transito.look.mangas = true;
 
