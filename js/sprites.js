@@ -80,7 +80,23 @@ const SPRITE_MAPAS = {
     kick: [3, 2], windup: [4, 0], weapon: [4, 2], jump: [5, 1], jumpkick: [5, 2],
     hurt: [6, 'ciclo', 8, 2], down: [6, 'ult'], cheer: [7, 'ciclo', 12], wave: [7, 1],
   },
+  // El de las Valijas: fila 2 revolea la valija (embestida), fila 4 tira valijas
+  valijas: {
+    idle: [0, 'ciclo', 10], walk: [1, 'ciclo', 4], punch: [2, 1], punch2: [2, 2], push: [2, 1],
+    kick: [3, 1], windup: [4, 0], weapon: [4, 2], dash: [2, 'ciclo', 8], jump: [5, 1], jumpkick: [5, 1],
+    hurt: [6, 'ciclo', 8, 2], down: [6, 'ult'], cheer: [7, 'ciclo', 12], wave: [7, 1],
+  },
 };
+// Aliados (nunca se los ataca). Filas: 0 parado · 1 caminar · 2 especial · 3 hablar · 4 agradecer
+//   'pide' = cuando piden ayuda (hablan), 'protesta' = en la marcha con el cartel
+const ALIADO = { idle: [0, 'ciclo', 10], stand: [0, 'ciclo', 10], walk: [1, 'ciclo', 4], pide: [3, 'ciclo', 20],
+  wave: [4, 'ciclo', 12], cheer: [4, 'ciclo', 12], protesta: [2, 'ciclo', 14] };
+Object.assign(SPRITE_MAPAS, {
+  rosa: ALIADO, jubilada: ALIADO, jubilado: ALIADO, madre: ALIADO, manifestante: ALIADO,
+  cartonero: ALIADO,
+  julio: Object.assign({}, ALIADO, { sit: [2, 'ciclo', 12] }), // fila 2: sentado comiendo el plato
+  diego: Object.assign({}, ALIADO, { kick: [2, 1], cheer: [4, 'ciclo', 10] }),
+});
 // poses que ninguna hoja tiene (ir en moto, sentarse, escupir): se dibujan por código
 const POSES_SIN_HOJA = ['ride', 'sit', 'spit'];
 function cuadroDeMapa(M, F, pose, f) {

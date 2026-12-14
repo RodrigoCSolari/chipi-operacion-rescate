@@ -87,6 +87,10 @@ Object.assign(ENEMY_TYPES, {
 });
 // hojas de sprites generadas con IA (js/sprites.js)
 for (const n of ['politico', 'funcionario', 'operador', 'guardaespaldas']) ENEMY_TYPES[n].look.sprite = n;
+ENEMY_TYPES.funcionarioJefe.look.sprite = 'valijas';
+// aliados (Don Julio va por nivel: su aspecto lo comparte Tomás)
+for (const [l, s] of [['vecina', 'rosa'], ['cartonero', 'cartonero'], ['diego', 'diego'], ['jubilado', 'jubilado'],
+  ['jubilada', 'jubilada'], ['madre', 'madre'], ['manifestante', 'manifestante']]) if (LOOKS[l]) LOOKS[l].sprite = s;
 
 // ---------- proyectiles de los enemigos nuevos ----------
 const _enemyFire = Enemy.prototype.fire;
@@ -216,7 +220,7 @@ BOSS_CLASSES.funcionarioJefe = class extends Boss2 {
       scale: 1.4, patT: 140, patT2: 100, refuerzos: ['operador', 'funcionario'],
       pick: (b, t, adx) => (adx > 90 || Math.random() < 0.4)
         ? mv({ pose: 'weapon', dur: 40, proj: 'valija', projFrame: 16, windup: 16, say: choose(['¡TOMÁ, TU PARTE!', '¡QUE NO SE NOTE!']) })
-        : { pose: 'weapon', dur: 54, a0: 16, a1: 40, dmg: 14, reach: 30, knock: true, dash: 4, windup: 16, sfx: 'swing' },
+        : { pose: 'dash', dur: 54, a0: 16, a1: 40, dmg: 14, reach: 30, knock: true, dash: 4, windup: 16, sfx: 'swing' },
       onPhase2: (b) => { b.say('¡MUCHACHOS, A LAS VALIJAS!', 120); b.fire('refuerzos'); b.fire('billetes'); },
     });
   }
@@ -337,7 +341,7 @@ class Manifestante {
   }
   draw(camX) {
     const sx = this.x - camX; if (sx < -50 || sx > W + 50) return;
-    const pose = this.ronda ? 'walk' : (this.t >> 6) % 3 === 0 ? 'cheer' : 'stand';
+    const pose = this.ronda ? 'walk' : (this.t >> 6) % 3 === 0 ? 'cheer' : this.look.sprite ? 'protesta' : 'stand';
     drawPerson(sx, this.y, this.ronda ? this.facing : this.facing, this.look, this.tool && pose === 'cheer' ? 'stand' : pose, this.t, { tool: this.tool });
     if (this.speechT > 0) G.bubbles.push({ x: sx, y: this.y - PERSON_H - 6, text: this.speech, col: '#1e3799' });
   }

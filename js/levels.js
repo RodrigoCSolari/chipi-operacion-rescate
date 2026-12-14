@@ -93,7 +93,7 @@ const LEVEL1 = (() => {
         pista: 'DOÑA ROSA: "Esos del auto negro estuvieron toda la mañana. Hablaban de un tal JEFE, uno de pelo revuelto."',
       },
       {
-        kind: 'calle', x: 1900, y: 142, facing: -1, needs: 'plato', name: 'DON JULIO',
+        kind: 'calle', sprite: 'julio', x: 1900, y: 142, facing: -1, needs: 'plato', name: 'DON JULIO',
         pedido: '¿Una ayudita, maestro?',
         gracias: '¡Gracias, hermano! Hoy como caliente.',
         pista: 'DON JULIO: "El Gurú Millonario trabaja para los del auto negro. Está acá a la vuelta, vendiendo cursos."',

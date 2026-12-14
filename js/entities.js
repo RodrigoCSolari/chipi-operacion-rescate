@@ -650,6 +650,7 @@ class NPC {
     this.isNPC = true; this.shadow = true; this.facing = d.facing || -1;
     this.look = LOOKS[d.look || d.kind]; this.cart = d.kind === 'cartonero'; this.stock = 0; this.alpha = 1;
     this.drawAs = d.drawAs || d.kind;
+    if (d.sprite) this.look = Object.assign({}, this.look, { sprite: d.sprite });
   }
   say(text, frames = 200) { this.speech = text; this.speechT = frames; }
   update() {
@@ -689,24 +690,26 @@ class NPC {
   draw(camX) {
     const sx = this.x - camX, sy = this.y;
     if (sx < -60 || sx > W + 60) return;
+    // con hoja de sprites: piden ayuda hablando y agradecen; sin hoja, el dibujo por código de siempre
+    const sp = !!(this.look && this.look.sprite);
     switch (this.drawAs) {
       case 'cartonero':
         drawCart(sx + this.facing * 30, sy, this.facing, this.stock);
-        drawPerson(sx, sy, this.facing, this.look, this.helped ? 'stand' : 'push', this.t, { tool: this.helped ? 'plato' : null });
+        drawPerson(sx, sy, this.facing, this.look, this.helped ? (sp && this.t < 200 ? 'wave' : 'stand') : (sp ? 'pide' : 'push'), this.t, { tool: this.helped ? 'plato' : null });
         if (this.helped && this.stock > 0) drawHintArrow(sx + this.facing * 30, sy - 74);
         break;
       case 'calle':
         rect(sx - 14, sy - 2, 32, 3, '#8e44ad'); rect(sx - 14, sy - 2, 32, 1, '#a569bd');
-        drawPerson(sx, sy, this.facing, this.look, 'sit', this.t, { tool: this.helped ? 'plato' : null });
+        drawPerson(sx, sy, this.facing, this.look, sp && !this.helped ? 'pide' : 'sit', this.t, { tool: this.helped ? 'plato' : null });
         if (!this.helped) { rect(sx - 26, sy - 14, 16, 12, OUTLINE); rect(sx - 25, sy - 13, 14, 10, '#c49a6c'); rect(sx - 23, sy - 10, 10, 1, '#8d6e46'); }
         break;
       case 'vecina':
-        drawPerson(sx, sy, this.facing, this.look, this.helped ? 'wave' : 'stand', this.t, { tool: this.helped ? null : (this.tool || 'bolsa'), alpha: this.alpha });
+        drawPerson(sx, sy, this.facing, this.look, this.helped ? 'wave' : sp ? 'pide' : 'stand', this.t, { tool: this.helped ? null : (this.tool || 'bolsa'), alpha: this.alpha });
         break;
     }
     if (!this.helped) {
       const bob = Math.round(Math.sin(G.f * 0.15) * 2);
-      const top = sy - (this.drawAs === 'calle' ? 58 : PERSON_H + 10) + bob;
+      const top = sy - (this.drawAs === 'calle' && !sp ? 58 : PERSON_H + 10) + bob;
       if (this.needs === 'nada') { if ((G.f >> 4) % 2) txt('!', sx, top, '#f6c90e', 'center', 16); }
       else drawHeart(sx - 5, top, '#ff4d6d', 2);
       if (this.needs === 'naranjas') txt(G.naranjas + '/3', sx + 8, top, '#f39c12', 'left', 8);

@@ -25,6 +25,16 @@ const PERSONAJES = [
   { nombre: 'funcionario' },
   { nombre: 'operador' },
   { nombre: 'guardaespaldas' },
+  { nombre: 'valijas' },
+  // aliados (5 filas: parado, caminar, especial, hablar, agradecer)
+  { nombre: 'diego' },
+  { nombre: 'cartonero' },
+  { nombre: 'julio' },
+  { nombre: 'jubilado' },
+  { nombre: 'manifestante' },
+  { nombre: 'rosa', alto: 68 },
+  { nombre: 'jubilada', alto: 68 },
+  { nombre: 'madre', alto: 68 },
 ];
 const ALTO = 72; // alto en píxeles del personaje parado (como el resto del juego)
 
