@@ -87,12 +87,27 @@ const SPRITE_MAPAS = {
     hurt: [6, 'ciclo', 8, 2], down: [6, 'ult'], cheer: [7, 'ciclo', 12], wave: [7, 1],
   },
 };
+// Nivel 4 y Casa de Gobierno (mismas 8 filas). E(...) = mapa base con cambios.
+const E = (o) => Object.assign({
+  idle: [0, 'ciclo', 10], walk: [1, 'ciclo', 4], punch: [2, 2], punch2: [2, 1], push: [2, 2],
+  kick: [3, 1], windup: [4, 0], weapon: [4, 2], jump: [5, 1], jumpkick: [5, 2],
+  hurt: [6, 'ciclo', 8, 2], down: [6, 'ult'], cheer: [7, 'ciclo', 12], wave: [7, 1],
+}, o);
+Object.assign(SPRITE_MAPAS, {
+  tirador: E({ punch: [2, 1] }),                                  // el disparo (fila 4) trae el fogonazo
+  escudo: E({}),
+  veloz: E({ jumpkick: [4, 'ciclo', 6, 3] }),                      // su embestida: la fila 4 (estocada)
+  grandote: E({ punch: [2, 1], push: [2, 1], cheer: [4, 'ciclo', 10] }), // 'cheer' = el pisotón
+  estratega: E({ weapon: [4, 1] }),                                // tira la tablet
+  peluca: E({ weapon: [4, 'ciclo', 6], cheer: [7, 'ciclo', 10] }), // grita al micrófono
+  peluca2: E({ weapon: [4, 'ciclo', 6], cheer: [7, 'ciclo', 10] }), // motosierra
+});
 // Aliados (nunca se los ataca). Filas: 0 parado · 1 caminar · 2 especial · 3 hablar · 4 agradecer
 //   'pide' = cuando piden ayuda (hablan), 'protesta' = en la marcha con el cartel
 const ALIADO = { idle: [0, 'ciclo', 10], stand: [0, 'ciclo', 10], walk: [1, 'ciclo', 4], pide: [3, 'ciclo', 20],
   wave: [4, 'ciclo', 12], cheer: [4, 'ciclo', 12], protesta: [2, 'ciclo', 14] };
 Object.assign(SPRITE_MAPAS, {
-  rosa: ALIADO, jubilada: ALIADO, jubilado: ALIADO, madre: ALIADO, manifestante: ALIADO,
+  rosa: ALIADO, empleada: ALIADO, jubilada: ALIADO, jubilado: ALIADO, madre: ALIADO, manifestante: ALIADO,
   cartonero: ALIADO,
   julio: Object.assign({}, ALIADO, { sit: [2, 'ciclo', 12] }), // fila 2: sentado comiendo el plato
   diego: Object.assign({}, ALIADO, { kick: [2, 1], cheer: [4, 'ciclo', 10] }),

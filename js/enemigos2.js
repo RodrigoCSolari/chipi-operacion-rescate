@@ -88,6 +88,8 @@ Object.assign(ENEMY_TYPES, {
 // hojas de sprites generadas con IA (js/sprites.js)
 for (const n of ['politico', 'funcionario', 'operador', 'guardaespaldas']) ENEMY_TYPES[n].look.sprite = n;
 ENEMY_TYPES.funcionarioJefe.look.sprite = 'valijas';
+for (const n of ['tirador', 'escudo', 'veloz', 'grandote', 'estratega']) ENEMY_TYPES[n].look.sprite = n;
+LOOKS.peluca.sprite = 'peluca'; LOOKS.pelucaMonstruo.sprite = 'peluca2'; LOOKS.empleada.sprite = 'empleada';
 // aliados (Don Julio va por nivel: su aspecto lo comparte Tomás)
 for (const [l, s] of [['vecina', 'rosa'], ['cartonero', 'cartonero'], ['diego', 'diego'], ['jubilado', 'jubilado'],
   ['jubilada', 'jubilada'], ['madre', 'madre'], ['manifestante', 'manifestante']]) if (LOOKS[l]) LOOKS[l].sprite = s;
